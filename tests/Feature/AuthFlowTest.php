@@ -27,8 +27,10 @@ class AuthFlowTest extends TestCase
             ->assertOk()
             ->assertViewIs('auth.login')
             ->assertDontSee('<script', false)
-            ->assertSee('NIM: 25170023 · Kata sandi: password')
-            ->assertSee('Email: admin@kampus.ac.id · Kata sandi: password');
+            ->assertDontSee('Akun demo')
+            ->assertDontSee('NIM: 25170023')
+            ->assertSee('auth-mode-switch', false)
+            ->assertSee(route('register'), false);
     }
 
     public function test_login_page_links_to_password_recovery(): void
