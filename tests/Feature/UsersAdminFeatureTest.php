@@ -75,13 +75,19 @@ class UsersAdminFeatureTest extends TestCase
 
     public function test_admin_sidebar_shows_administration_role_and_user_management(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'admin']))
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('id="portal-sidebar"', false)
-            ->assertSee('ADMINISTRASI')
-            ->assertSee('Administrator')
+            ->assertSee('Menu utama')
+            ->assertSee('Kelola Pengaduan')
             ->assertSee('Manajemen Pengguna')
+            ->assertDontSee('Pengaturan')
+            ->assertDontSee($admin->name)
+            ->assertDontSee('Administrator')
+            ->assertSee('aria-label="Buka profil"', false)
             ->assertDontSee('<span class="nav-label">Profil Saya</span>', false)
             ->assertSee('Pusat kendali kampus');
     }
@@ -101,28 +107,63 @@ class UsersAdminFeatureTest extends TestCase
             ->assertOk()
             ->assertSee('Total Pengguna')
             ->assertSee('3 akun')
-            ->assertSee('Total Pengaduan')
+            ->assertSee('Status pengaduan')
             ->assertSee('4 pengaduan')
-            ->assertDontSee('Pengaduan terbaru')
+            ->assertSee('Pengaduan terbaru')
             ->assertViewHas('userPieChart', fn (array $chart): bool => $chart['total'] === 3
                 && $chart['slices'][0]['value'] === 2
                 && $chart['slices'][1]['value'] === 1)
             ->assertViewHas('complaintPieChart', fn (array $chart): bool => $chart['total'] === 4
-                && array_column($chart['slices'], 'value') === [1, 1, 1, 1]);
+                && array_column($chart['slices'], 'value') === [1, 1, 1, 1])
+            ->assertViewHas('recentComplaints', fn ($complaints): bool => $complaints->count() === 4);
+    }
+
+    public function test_admin_dashboard_renders_one_detail_link_for_each_recent_complaint(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $complaint = Complaint::factory()->create();
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+
+        $response->assertOk();
+        $this->assertSame(
+            1,
+            substr_count($response->getContent(), 'href="'.route('admin.complaints.show', $complaint).'"'),
+        );
     }
 
     public function test_student_sidebar_shows_student_menu_without_admin_links(): void
     {
-        $this->actingAs(User::factory()->create())
+        $student = User::factory()->create();
+
+        $this->actingAs($student)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('RUANG MAHASISWA')
-            ->assertSee('Buat Pengaduan')
+            ->assertSee('Menu utama')
+            ->assertSee('<span>Buat Pengaduan</span>', false)
             ->assertSee('Riwayat Pengaduan')
+            ->assertSee('Pusat Bantuan')
+            ->assertDontSee('Pengaturan')
+            ->assertDontSee($student->nim)
+            ->assertSee('aria-label="Buka profil"', false)
             ->assertDontSee('Ubah Kata Sandi')
             ->assertDontSee('<span class="nav-label">Profil Saya</span>', false)
             ->assertSee('Suaramu berarti')
             ->assertDontSee('Manajemen Pengguna');
+    }
+
+    public function test_student_dashboard_renders_one_detail_link_for_each_recent_complaint(): void
+    {
+        $student = User::factory()->create();
+        $complaint = Complaint::factory()->for($student)->create();
+
+        $response = $this->actingAs($student)->get(route('dashboard'));
+
+        $response->assertOk();
+        $this->assertSame(
+            1,
+            substr_count($response->getContent(), 'href="'.route('complaints.show', $complaint).'"'),
+        );
     }
 
     public function test_student_cannot_access_user_management(): void

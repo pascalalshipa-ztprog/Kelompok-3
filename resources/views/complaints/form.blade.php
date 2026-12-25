@@ -6,84 +6,88 @@
 @section('title', $isEditing ? 'Edit Pengaduan' : 'Buat Pengaduan')
 
 @section('content')
-    <div class="complaint-form-page">
-        <section class="page-heading">
-            <div>
-                <p class="eyebrow">Sampaikan aspirasi</p>
-                <h1>{{ $isEditing ? 'Edit pengaduan' : 'Buat pengaduan baru' }}</h1>
-                <p>Jelaskan kendala yang kamu alami agar dapat ditindaklanjuti.</p>
-            </div>
-            <a class="text-link" href="{{ $isEditing ? route($complaintsRoutePrefix.'.show', $complaint) : route('complaints.index') }}">← Kembali</a>
-        </section>
+    <section class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3 mb-4">
+        <div>
+            <p class="small fw-bold text-uppercase text-success mb-2">Sampaikan aspirasi</p>
+            <h1 class="h3">{{ $isEditing ? 'Edit pengaduan' : 'Buat pengaduan baru' }}</h1>
+            <p class="text-secondary mb-0">Jelaskan kendala yang kamu alami agar dapat ditindaklanjuti.</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="{{ $isEditing ? route($complaintsRoutePrefix.'.show', $complaint) : route('complaints.index') }}">Kembali</a>
+    </section>
 
-        <form class="panel complaint-form complaint-form--page" method="POST" action="{{ $isEditing ? route($complaintsRoutePrefix.'.update', $complaint) : route('complaints.store') }}">
-            @csrf
-            @if ($isEditing)
-                @method('PUT')
-            @endif
+    <div class="row justify-content-center">
+        <div class="col-12 col-xl-9">
+            <form class="card border-0 shadow-sm" method="POST" action="{{ $isEditing ? route($complaintsRoutePrefix.'.update', $complaint) : route('complaints.store') }}">
+                @csrf
+                @if ($isEditing)
+                    @method('PUT')
+                @endif
 
-            <div class="complaint-form-intro">
-                <h2>Informasi pengaduan</h2>
-                <p>Lengkapi detail berikut supaya laporan mudah dipahami.</p>
-            </div>
+                <div class="card-header bg-white p-4">
+                    <h2 class="h5 mb-1">Informasi pengaduan</h2>
+                    <p class="text-secondary mb-0">Lengkapi detail berikut supaya laporan mudah dipahami.</p>
+                </div>
 
-            <label class="field {{ $errors->has('category_id') ? 'field--invalid' : '' }}">
-                <span>Kategori</span>
-                <select name="category_id" required aria-invalid="{{ $errors->has('category_id') ? 'true' : 'false' }}" @if ($errors->has('category_id')) aria-describedby="category-error" @endif>
-                    <option value="">Pilih kategori</option>
-                    @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected((string) old('category_id', $complaint->category_id ?? '') === (string) $category->id)>{{ $category->name }}</option>
-                    @endforeach
-                </select>
-                @error('category_id')
-                    <small id="category-error" class="field-error">{{ $message }}</small>
-                @enderror
-            </label>
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label" for="category_id">Kategori</label>
+                        <select class="form-select @error('category_id') is-invalid @enderror" id="category_id" name="category_id" required aria-invalid="{{ $errors->has('category_id') ? 'true' : 'false' }}">
+                            <option value="">Pilih kategori</option>
+                            @foreach ($categories as $category)
+                                <option value="{{ $category->id }}" @selected((string) old('category_id', $complaint->category_id ?? '') === (string) $category->id)>{{ $category->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('category_id')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
 
-            <label class="field {{ $errors->has('title') ? 'field--invalid' : '' }}">
-                <span>Judul pengaduan</span>
-                <input name="title" value="{{ old('title', $complaint->title ?? '') }}" placeholder="Contoh: Lampu koridor gedung B mati" maxlength="140" required aria-invalid="{{ $errors->has('title') ? 'true' : 'false' }}" aria-describedby="title-hint{{ $errors->has('title') ? ' title-error' : '' }}">
-                <small id="title-hint" class="field-hint">Tulis ringkasan masalah dalam maksimal 140 karakter.</small>
-                @error('title')
-                    <small id="title-error" class="field-error">{{ $message }}</small>
-                @enderror
-            </label>
+                    <div class="mb-3">
+                        <label class="form-label" for="title">Judul pengaduan</label>
+                        <input class="form-control @error('title') is-invalid @enderror" id="title" name="title" value="{{ old('title', $complaint->title ?? '') }}" placeholder="Contoh: Lampu koridor gedung B mati" maxlength="140" required aria-invalid="{{ $errors->has('title') ? 'true' : 'false' }}" aria-describedby="title-hint{{ $errors->has('title') ? ' title-error' : '' }}">
+                        <div id="title-hint" class="form-text">Tulis ringkasan masalah dalam maksimal 140 karakter.</div>
+                        @error('title')
+                            <div id="title-error" class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
 
-            <label class="field {{ $errors->has('description') ? 'field--invalid' : '' }}">
-                <span>Detail pengaduan</span>
-                <textarea name="description" rows="6" placeholder="Sertakan lokasi, waktu, dan informasi yang membantu tindak lanjut." maxlength="3000" required aria-invalid="{{ $errors->has('description') ? 'true' : 'false' }}" aria-describedby="description-hint{{ $errors->has('description') ? ' description-error' : '' }}">{{ old('description', $complaint->description ?? '') }}</textarea>
-                <small id="description-hint" class="field-hint">Hindari mencantumkan informasi pribadi yang tidak diperlukan.</small>
-                @error('description')
-                    <small id="description-error" class="field-error">{{ $message }}</small>
-                @enderror
-            </label>
+                    <div class="mb-3">
+                        <label class="form-label" for="description">Detail pengaduan</label>
+                        <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="6" placeholder="Sertakan lokasi, waktu, dan informasi yang membantu tindak lanjut." maxlength="3000" required aria-invalid="{{ $errors->has('description') ? 'true' : 'false' }}" aria-describedby="description-hint{{ $errors->has('description') ? ' description-error' : '' }}">{{ old('description', $complaint->description ?? '') }}</textarea>
+                        <div id="description-hint" class="form-text">Hindari mencantumkan informasi pribadi yang tidak diperlukan.</div>
+                        @error('description')
+                            <div id="description-error" class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
 
-            <label class="field {{ $errors->has('location') ? 'field--invalid' : '' }}">
-                <span>Lokasi <small>(opsional)</small></span>
-                <input name="location" value="{{ old('location', $complaint->location ?? '') }}" placeholder="Contoh: Gedung B, lantai 2" maxlength="180" aria-invalid="{{ $errors->has('location') ? 'true' : 'false' }}" @if ($errors->has('location')) aria-describedby="location-error" @endif>
-                @error('location')
-                    <small id="location-error" class="field-error">{{ $message }}</small>
-                @enderror
-            </label>
+                    <div class="mb-3">
+                        <label class="form-label" for="location">Lokasi <span class="text-secondary">(opsional)</span></label>
+                        <input class="form-control @error('location') is-invalid @enderror" id="location" name="location" value="{{ old('location', $complaint->location ?? '') }}" placeholder="Contoh: Gedung B, lantai 2" maxlength="180" aria-invalid="{{ $errors->has('location') ? 'true' : 'false' }}">
+                        @error('location')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
 
-            @if ($isEditing && auth()->user()->isAdmin())
-                <label class="field {{ $errors->has('status') ? 'field--invalid' : '' }}">
-                    <span>Status</span>
-                    <select name="status" required aria-invalid="{{ $errors->has('status') ? 'true' : 'false' }}" @if ($errors->has('status')) aria-describedby="status-error" @endif>
-                        @foreach (['Menunggu', 'Diproses', 'Selesai', 'Ditolak'] as $status)
-                            <option @selected(old('status', $complaint->status) === $status)>{{ $status }}</option>
-                        @endforeach
-                    </select>
-                    @error('status')
-                        <small id="status-error" class="field-error">{{ $message }}</small>
-                    @enderror
-                </label>
-            @endif
+                    @if ($isEditing && auth()->user()->isAdmin())
+                        <div>
+                            <label class="form-label" for="status">Status</label>
+                            <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" required aria-invalid="{{ $errors->has('status') ? 'true' : 'false' }}">
+                                @foreach (['Menunggu', 'Diproses', 'Selesai', 'Ditolak'] as $status)
+                                    <option @selected(old('status', $complaint->status) === $status)>{{ $status }}</option>
+                                @endforeach
+                            </select>
+                            @error('status')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    @endif
+                </div>
 
-            <div class="form-actions">
-                <p>Periksa kembali informasi sebelum menyimpan.</p>
-                <button class="primary-button" type="submit">{{ $isEditing ? 'Simpan Perubahan' : 'Kirim Pengaduan' }} <span aria-hidden="true">→</span></button>
-            </div>
-        </form>
+                <div class="card-footer bg-white p-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                    <p class="text-secondary small mb-0">Periksa kembali informasi sebelum menyimpan.</p>
+                    <button class="btn btn-success" type="submit">{{ $isEditing ? 'Simpan Perubahan' : 'Kirim Pengaduan' }}</button>
+                </div>
+            </form>
+        </div>
     </div>
 @endsection

@@ -38,7 +38,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::get('/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-        Route::put('/dashboard/password', [PasswordController::class, 'updateStudentPassword'])->name('dashboard.password.update');
         Route::resource('complaints', ComplaintController::class);
     });
 

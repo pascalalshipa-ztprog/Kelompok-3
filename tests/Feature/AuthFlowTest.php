@@ -29,10 +29,11 @@ class AuthFlowTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertViewIs('auth.login')
-            ->assertDontSee('<script', false)
+            ->assertDontSee('javascript:', false)
             ->assertDontSee('Akun demo')
             ->assertDontSee('NIM: 25170023')
-            ->assertSee('auth-mode-switch', false)
+            ->assertSee('Aspirasi yang berarti')
+            ->assertSee(route('auth.google'), false)
             ->assertSee(route('register'), false);
     }
 
@@ -105,7 +106,9 @@ class AuthFlowTest extends TestCase
                 'password_confirmation' => 'new-password-123',
             ])
             ->assertRedirect(route('password.reset', ['token' => 'invalid-token', 'email' => $user->email]))
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors([
+                'email' => 'Token pengaturan ulang kata sandi tidak valid.',
+            ]);
 
         $this->assertTrue(Hash::check('current-password', $user->refresh()->password));
     }
@@ -115,7 +118,20 @@ class AuthFlowTest extends TestCase
         $this->get('/register')
             ->assertOk()
             ->assertViewIs('auth.register')
-            ->assertDontSee('<script', false);
+            ->assertDontSee('javascript:', false);
+    }
+
+    public function test_registration_validation_messages_are_in_indonesian(): void
+    {
+        $this->from(route('register'))
+            ->post(route('register.store'), [])
+            ->assertRedirect(route('register'))
+            ->assertSessionHasErrors([
+                'name' => 'Kolom nama lengkap wajib diisi.',
+                'nim' => 'Kolom NIM wajib diisi.',
+                'email' => 'Kolom email wajib diisi.',
+                'password' => 'Kolom kata sandi wajib diisi.',
+            ]);
     }
 
     public function test_password_change_form_is_available_on_the_profile_not_the_sidebar(): void
@@ -434,7 +450,7 @@ class AuthFlowTest extends TestCase
             ->assertOk()
             ->assertSee('id="portal-logout-form"', false)
             ->assertSee('id="portal-sidebar"', false)
-            ->assertDontSee('<script', false);
+            ->assertDontSee('javascript:', false);
 
         $this->assertSame(5, config('session.lifetime'));
     }
@@ -524,6 +540,27 @@ class AuthFlowTest extends TestCase
             ->assertDontSee($otherComplaint->title);
 
         $this->get(route('complaints.show', $otherComplaint))->assertForbidden();
+    }
+
+    public function test_complaint_lists_render_one_detail_link_per_complaint_for_each_role(): void
+    {
+        $student = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $complaint = Complaint::factory()->for($student)->create();
+
+        $studentResponse = $this->actingAs($student)->get(route('complaints.index'));
+        $adminResponse = $this->actingAs($admin)->get(route('admin.complaints.index'));
+
+        $studentResponse->assertOk();
+        $adminResponse->assertOk();
+        $this->assertSame(
+            1,
+            substr_count($studentResponse->getContent(), 'href="'.route('complaints.show', $complaint).'"'),
+        );
+        $this->assertSame(
+            1,
+            substr_count($adminResponse->getContent(), 'href="'.route('admin.complaints.show', $complaint).'"'),
+        );
     }
 
     public function test_complaint_list_is_ordered_by_ascending_id(): void
@@ -666,19 +703,19 @@ class AuthFlowTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.complaints.index'))
             ->assertOk()
-            ->assertSee('class="inline-status-form"', false)
-            ->assertSee('<th>Perbarui</th>', false)
+            ->assertSee('aria-label="Status pengaduan '.$complaint->id.'"', false)
+            ->assertSee('<th scope="col">Perbarui</th>', false)
             ->assertSee(route('admin.complaints.update-status', $complaint), false);
     }
 
     public function test_student_list_does_not_render_inline_status_controls(): void
     {
         $student = User::factory()->create();
-        Complaint::factory()->for($student)->create();
+        $complaint = Complaint::factory()->for($student)->create();
 
         $this->actingAs($student)->get(route('complaints.index'))
             ->assertOk()
-            ->assertDontSee('inline-status-form')
+            ->assertDontSee('aria-label="Status pengaduan '.$complaint->id.'"', false)
             ->assertDontSee('>Edit</a>', false);
     }
 

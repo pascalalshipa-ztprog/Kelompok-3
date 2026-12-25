@@ -3,81 +3,65 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7f2">
+    <meta name="theme-color" content="#212529">
     <title>@yield('title') | SuaraKampus</title>
-    <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v={{ filemtime(public_path('css/auth.css')) }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
 </head>
-<body class="auth-page">
-    <main class="auth-stage">
-        <section class="auth-showcase" aria-label="Tentang portal pengaduan mahasiswa">
-            <div class="auth-showcase-grid" aria-hidden="true"></div>
-            <a class="auth-brand auth-brand--showcase" href="{{ route('login') }}" aria-label="SuaraKampus, halaman masuk">
-                <span class="auth-brand-mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M4 19V8.5L12 4l8 4.5V19M8 19v-6h8v6M3 19h18M9 9h.01M15 9h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </span>
-                <span>
-                    <span class="auth-brand-name">SuaraKampus</span>
-                    <span class="auth-brand-caption">Portal Pengaduan</span>
-                </span>
-            </a>
+<body class="bg-white overflow-hidden">
+    <main class="container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <section class="bg-primary bg-gradient position-relative overflow-hidden text-white col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5" aria-label="Tentang portal pengaduan mahasiswa">
+                <div class="position-absolute top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 pe-none"></div>
+                <div class="position-relative">
+                    <a class="d-inline-flex align-items-center gap-3 text-white text-decoration-none" href="{{ route('login') }}" aria-label="SuaraKampus, halaman masuk">
+                        <span class="bg-success text-white rounded-3 px-2 py-1 fs-5">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7"/>
+                                <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7"/>
+                            </svg>
+                        </span>
+                        <span><strong class="d-block">SuaraKampus</strong><small class="text-white-50">PORTAL PENGADUAN</small></span>
+                    </a>
+                    <p class="small fw-bold text-uppercase text-white-50 mt-4 mb-0">Sistem Informasi Kampus</p>
+                </div>
 
-            <div class="auth-showcase-copy">
-                <p class="auth-showcase-eyebrow"><span></span> Sistem Pengaduan Mahasiswa</p>
-                <h2>Setiap suara<br><em>menjadi perubahan.</em></h2>
-                <p>Sampaikan aspirasi kampus dengan aman, terpantau, dan mudah ditindaklanjuti.</p>
-            </div>
+                <div class="position-relative">
+                    <p class="small fw-bold text-uppercase text-info">Aspirasi yang berarti</p>
+                    <h1 class="fs-1 mb-3">Suaramu membantu kampus menjadi lebih baik.</h1>
+                    <p class="small text-white-50 mb-4">Sampaikan pengaduan, pantau perkembangannya, dan dapatkan tanggapan resmi secara transparan dalam satu tempat.</p>
 
-            <div class="complaint-flow" aria-label="Alur pengaduan mahasiswa" role="img">
-                <div class="complaint-flow-line" aria-hidden="true"><span></span></div>
-                <article class="flow-card flow-card--report">
-                    <span class="flow-card-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none"><path d="M7 3h7l3 3v15H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3v4h4M9 11h6M9 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                    </span>
-                    <span><small>LAPORAN</small><strong>Pengaduan masuk</strong></span>
-                </article>
-                <article class="flow-card flow-card--process">
-                    <span class="flow-card-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v6h-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </span>
-                    <span><small>STATUS</small><strong>Diproses admin</strong></span>
-                </article>
-                <article class="flow-card flow-card--done">
-                    <span class="flow-card-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </span>
-                    <span><small>HASIL</small><strong>Tindak lanjut selesai</strong></span>
-                </article>
-            </div>
-        </section>
+                    <div class="row small">
+                        <div class="col d-flex gap-2">
+                            <svg class="text-info" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7"/></svg>
+                            <div><strong class="d-block">Aman dan rahasia</strong><div class="text-white-50">Identitasmu hanya dilihat petugas berwenang.</div></div>
+                        </div>
+                        <div class="col d-flex gap-2">
+                            <svg class="text-info" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                            <div><strong class="d-block">Status transparan</strong><div class="text-white-50">Pantau setiap tahap penanganan pengaduan.</div></div>
+                        </div>
+                    </div>
+                </div>
 
-        <section class="auth-shell" aria-label="Form autentikasi">
-            <div class="auth-card">
-                @unless (request()->routeIs('password.*'))
-                    <nav class="auth-mode-switch" aria-label="Pilih formulir autentikasi">
-                        <a class="{{ request()->routeIs('login') ? 'is-active' : '' }}" href="{{ route('login') }}" @if (request()->routeIs('login')) aria-current="page" @endif>Masuk</a>
-                        <a class="{{ request()->routeIs('register') ? 'is-active' : '' }}" href="{{ route('register') }}" @if (request()->routeIs('register')) aria-current="page" @endif>Daftar</a>
-                    </nav>
-                @endunless
+                <div class="position-relative d-flex justify-content-between small text-white-50"><span>Kelompok 3 <span aria-hidden="true">•</span> Pemrograman Web Lanjut</span><span>{{ now()->format('Y') }}</span></div>
+            </section>
 
-                <a class="auth-brand auth-brand--mobile" href="{{ route('login') }}" aria-label="SuaraKampus, halaman masuk">
-                    <span class="auth-brand-mark" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M4 19V8.5L12 4l8 4.5V19M8 19v-6h8v6M3 19h18M9 9h.01M15 9h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                    </span>
-                    <span>
-                        <span class="auth-brand-name">SuaraKampus</span>
-                        <span class="auth-brand-caption">Portal Pengaduan</span>
-                    </span>
-                </a>
-
-                @yield('content')
-
-                <p class="auth-footnote">Ruang aman untuk menyampaikan aspirasi dan membangun kampus bersama.<br>Copyright © 2026 Ztecno</p>
-            </div>
-        </section>
+            <section class="col-12 col-lg-6 d-flex align-items-center justify-content-center p-3 p-sm-4 bg-white" aria-label="Form autentikasi">
+                <div class="col-11 col-sm-9 col-xl-8">
+                    <a class="d-lg-none d-inline-flex align-items-center gap-2 text-dark text-decoration-none mb-3 mb-sm-4" href="{{ route('login') }}" aria-label="SuaraKampus, halaman masuk">
+                        <span class="bg-success text-white rounded-3 px-2 py-1 fs-5">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7"/>
+                                <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7"/>
+                            </svg>
+                        </span>
+                        <span><strong class="d-block">SuaraKampus</strong><small class="text-secondary">Portal Pengaduan</small></span>
+                    </a>
+                    @yield('content')
+                </div>
+            </section>
+        </div>
     </main>
+    <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+    @include('layouts.partials.validation-messages')
 </body>
 </html>

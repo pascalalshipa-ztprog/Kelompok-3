@@ -14,37 +14,58 @@ class ProfileFeatureTest extends TestCase
 
     public function test_student_can_view_their_profile_page(): void
     {
-        $student = User::factory()->create();
+        $student = User::factory()->create([
+            'profile_photo_path' => 'profile-photos/student.png',
+        ]);
 
-        $this->actingAs($student)->get(route('profile.edit'))
+        $response = $this->actingAs($student)->get(route('profile.edit'));
+
+        $response
             ->assertOk()
             ->assertViewIs('profile.edit')
             ->assertSee('Profil Saya')
             ->assertSee($student->name)
             ->assertSee($student->nim)
             ->assertSee($student->email)
+            ->assertSee('id="profile-photo-card"', false)
+            ->assertSee(route('profile.photo'), false)
+            ->assertSee('aria-label="Buka profil"', false)
+            ->assertDontSee('profile-photo-fallback')
             ->assertDontSee('name="name"', false)
             ->assertDontSee('name="nim"', false)
             ->assertDontSee('name="email"', false)
-            ->assertDontSee('<script', false)
+            ->assertDontSee('javascript:', false)
             ->assertSee('profile_photo')
             ->assertSee(route('profile.password.update'), false)
             ->assertSee('Ubah kata sandi');
+
+        $this->assertSame(2, substr_count($response->getContent(), route('profile.photo')));
     }
 
     public function test_admin_can_view_their_profile_page(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'profile_photo_path' => 'profile-photos/admin.png',
+        ]);
 
-        $this->actingAs($admin)->get(route('admin.profile.edit'))
+        $response = $this->actingAs($admin)->get(route('admin.profile.edit'));
+
+        $response
             ->assertOk()
             ->assertSee('Administrator')
             ->assertSee($admin->name)
             ->assertSee($admin->email)
+            ->assertSee('id="profile-photo-card"', false)
+            ->assertSee(route('admin.profile.photo'), false)
+            ->assertSee('aria-label="Buka profil"', false)
+            ->assertDontSee('profile-photo-fallback')
             ->assertDontSee('name="nim"', false)
             ->assertDontSee('name="name"', false)
             ->assertDontSee('name="email"', false)
             ->assertSee(route('profile.password.update'), false);
+
+        $this->assertSame(2, substr_count($response->getContent(), route('admin.profile.photo')));
     }
 
     public function test_guest_is_redirected_from_profile_page(): void
