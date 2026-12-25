@@ -46,6 +46,13 @@ class DashboardController extends Controller
         ];
 
         if ($isAdmin) {
+            $viewData['recentComplaints'] = (clone $complaints)
+                ->with(['user', 'category'])
+                ->latest('created_at')
+                ->latest('id')
+                ->limit(5)
+                ->get();
+
             $userCounts = User::query()
                 ->selectRaw('role, COUNT(*) as total')
                 ->groupBy('role')

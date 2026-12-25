@@ -5,26 +5,25 @@ admin, aset visual, serta cara memeriksa UI.
 
 ## Teknologi dan Struktur
 
-Frontend dirender di server menggunakan Blade dan HTML semantik. CSS ditulis
-langsung di `public/css/`; aplikasi tidak memakai Node.js, npm, Vite, atau proses
-bundling. Layout portal memuat sedikit JavaScript inline di halaman daftar
-pengaduan untuk memfilter baris berdasarkan kategori pada halaman yang sedang
-dibuka. Font DM Sans dan Manrope dimuat dari Google Fonts dengan fallback
-sans-serif.
+Frontend dirender di server menggunakan Blade dan HTML semantik. Halaman aplikasi
+menggunakan Bootstrap 5.3.8 dari aset lokal di `public/vendor/bootstrap/` tanpa
+stylesheet kustom, aturan CSS inline, atau proses bundling. Ikon antarmuka memakai SVG inline.
+Layout portal memuat JavaScript kecil untuk hamburger sidebar dan filter
+kategori pada halaman daftar pengaduan.
 
 | Lokasi | Fungsi |
 |---|---|
-| `resources/views/layouts/auth.blade.php` | Layout halaman login dan autentikasi. |
-| `resources/views/layouts/portal.blade.php` | Layout portal setelah login, termasuk navigasi berdasarkan peran, pesan status, dan error. |
+| `resources/views/layouts/auth.blade.php` | Layout autentikasi dua kolom responsif menggunakan grid Bootstrap. |
+| `resources/views/layouts/portal.blade.php` | Layout portal bersama dengan sidebar Bootstrap `col-lg-2`, hamburger desktop, offcanvas mobile, pencarian, dan pesan status. |
 | `resources/views/auth/` | Halaman login, registrasi, lupa kata sandi, dan reset kata sandi. |
-| `resources/views/dashboard/` | Dashboard mahasiswa dan admin. |
+| `resources/views/dashboard/` | Dashboard mahasiswa dan admin dengan ringkasan, laporan terbaru, dan navigasi role. |
 | `resources/views/complaints/` | Daftar, form, detail, dan kontrol status pengaduan. |
 | `resources/views/profile/` | Profil, unggah foto, dan form perubahan kata sandi. |
 | `resources/views/users/` | Daftar dan form pengelolaan akun mahasiswa oleh admin. |
-| `resources/views/reports/` | Template laporan PDF. |
+| `resources/views/reports/` | Template laporan PDF menggunakan stylesheet Bootstrap lokal. |
 | `resources/views/errors/` | Halaman error 403, 404, dan 500. |
-| `public/css/auth.css` | Gaya khusus halaman autentikasi. |
-| `public/css/portal.css` | Gaya portal, dashboard, tabel, form, dan tata letak responsif. |
+| `public/vendor/bootstrap/bootstrap.min.css` | Stylesheet Bootstrap lokal untuk halaman aplikasi. |
+| `public/vendor/bootstrap/bootstrap.bundle.min.js` | JavaScript Bootstrap untuk komponen interaktif, termasuk offcanvas menu. |
 | `docs/dashboard-mahasiswa.png`, `docs/dashboard-admin.png` | Gambar referensi dashboard yang disimpan di repositori. |
 
 ## Halaman dan Alur
@@ -35,20 +34,24 @@ sans-serif.
    sandi. Halaman lupa/reset kata sandi tersedia dalam UI, tetapi pengiriman
    email sebenarnya belum diverifikasi; fitur ini belum siap digunakan sampai
    mail service dikonfigurasi dan diuji.
-2. Dashboard menampilkan jumlah pengaduan dan lima laporan terbaru milik akun.
-3. Form pengaduan menerima kategori aktif, judul, deskripsi, dan lokasi opsional.
-4. Riwayat dapat dicari dan dipaginasi; filter kategori hanya menyaring baris
+2. Dashboard menampilkan jumlah pengaduan, lima laporan terbaru milik akun,
+   dan tahap penanganan laporan aktif.
+3. Sidebar menyediakan dashboard, pembuatan dan riwayat pengaduan, serta tautan
+   bantuan menuju kartu bantuan pada dashboard.
+4. Form pengaduan menerima kategori aktif, judul, deskripsi, dan lokasi opsional.
+5. Riwayat dapat dicari dan dipaginasi; filter kategori hanya menyaring baris
    pada halaman yang sedang ditampilkan.
-5. Detail laporan menampilkan nomor tiket, status, kategori, pelapor, lokasi,
+6. Detail laporan menampilkan nomor tiket, status, kategori, pelapor, lokasi,
    isi, dan tanggal.
-6. Pemilik dapat mengubah atau menghapus laporannya sendiri hanya ketika
+7. Pemilik dapat mengubah atau menghapus laporannya sendiri hanya ketika
    statusnya `Menunggu`.
-7. Halaman profil menampilkan identitas hanya-baca, menerima foto JPG/PNG/WEBP
+8. Halaman profil menampilkan identitas hanya-baca, menerima foto JPG/PNG/WEBP
    maksimal 500 KB, dan menyediakan form perubahan kata sandi.
 
 ### Admin
 
-1. Dashboard merangkum laporan menurut status dan akun menurut peran.
+1. Dashboard merangkum laporan menurut status dan akun menurut peran, serta
+   menampilkan lima laporan terbaru.
 2. Semua laporan dapat dicari, dibuka, dan diberi status baru dari daftar.
 3. Admin dapat mengunduh laporan CSV atau PDF.
 4. Manajemen pengguna menampilkan akun mahasiswa, dengan pencarian, pagination,
@@ -58,15 +61,14 @@ sans-serif.
 
 ## Perilaku UI dan Validasi
 
-- Form menggunakan label dan kontrol HTML standar; validasi server Laravel
-  menampilkan pesan kesalahan dekat field atau di dalam pemberitahuan.
+- Form menggunakan komponen Bootstrap; validasi server Laravel menampilkan
+  pesan kesalahan dekat field atau di dalam pemberitahuan.
 - Status berhasil ditampilkan melalui elemen `role="status"` dan kesalahan
   melalui `role="alert"`.
 - Navigasi menandai halaman aktif dengan `aria-current="page"`; tabel dan
   navigasi menggunakan nama aksesibel.
-- CSS portal menyesuaikan layout pada breakpoint 1000, 850, dan 700 piksel;
-  layout autentikasi menyesuaikan pada 520 piksel. Preferensi `prefers-reduced-motion`
-  juga ditangani.
+- Grid dan navigasi responsif mengikuti breakpoint Bootstrap.
+- Login dengan Google tetap tersedia melalui route `auth.google`.
 - Gambar profil dilayani melalui route terautentikasi, bukan URL file publik
   langsung.
 
@@ -90,7 +92,9 @@ Checklist pemeriksaan manual setelah menjalankan aplikasi:
 5. Ulangi pada viewport desktop dan ponsel; periksa navigasi, tabel, form,
    pesan validasi, dan tidak adanya overflow horizontal yang tidak diinginkan.
 
-Status checklist manual UI: **belum dijalankan dalam verifikasi dokumentasi ini**.
+Pemeriksaan visual terbatas dilakukan pada login dan dashboard kedua role di
+viewport desktop, serta menu offcanvas pada lebar 390 px. Checklist lengkap
+semua alur form dan halaman kedua role belum dijalankan.
 Gambar dashboard di atas adalah aset referensi repositori dan bukan bukti
 pengujian visual terbaru.
 

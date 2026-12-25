@@ -121,5 +121,8 @@ class ComplaintReportFeatureTest extends TestCase
         $this->assertStringContainsString('Diagram alur penanganan', $html);
         $this->assertStringContainsString('Mahasiswa', $html);
         $this->assertStringContainsString('Admin', $html);
+        $this->assertStringContainsString('vendor/bootstrap/bootstrap.min.css', $html);
+        $this->assertStringNotContainsString('<style', $html);
+        $this->assertStringNotContainsString('style=', $html);
     }
 }
