@@ -369,6 +369,50 @@ body.auth-page {
 
 .auth-form { display: grid; gap: 14px; }
 
+.google-login-button {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    color: #30453c;
+    background: #fff;
+    border: 1px solid #dce5de;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.google-login-button:hover {
+    background: #f8faf8;
+    border-color: #b9cbbf;
+    transform: translateY(-1px);
+}
+
+.google-login-button svg { width: 19px; height: 19px; }
+
+.auth-or-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    color: #87958d;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: .55px;
+}
+
+.auth-or-divider::before,
+.auth-or-divider::after {
+    height: 1px;
+    flex: 1;
+    background: #e5ebe6;
+    content: '';
+}
+
 .auth-field {
     min-width: 0;
     display: grid;
