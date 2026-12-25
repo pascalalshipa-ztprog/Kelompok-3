@@ -48,7 +48,7 @@ a { color: inherit; }
 .profile-mini small { margin-top: 4px; color: #9bb3a6; font-size: 9px; }
 .logout-button { width: 100%; min-height: 37px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 0 9px; color: #b7ccc1; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .07); border-radius: 9px; cursor: pointer; font-size: 10px; font-weight: 600; transition: color .15s ease, background .15s ease, border-color .15s ease; }
 .logout-button:hover { color: #fff; background: rgba(220, 95, 83, .12); border-color: rgba(255, 140, 123, .18); }
-.logout-icon { width: 21px; height: 21px; display: grid; place-items: center; color: #f2a79c; background: rgba(220, 95, 83, .12); border-radius: 6px; font-size: 13px; }
+.logout-icon { width: 21px; height: 21px; display: block; flex: 0 0 auto; object-fit: contain; border-radius: 50%; }
 .portal-main { min-width: 0; }
 .topbar { height: 64px; display: flex; align-items: center; gap: 15px; padding: 0 24px; background: #fff; border-bottom: 1px solid #e6ece7; }
 .hamburger-button { width: 40px; height: 40px; display: grid; flex: 0 0 auto; place-content: center; gap: 5px; padding: 0; color: #355348; background: #f7faf7; border: 1px solid #dde7df; border-radius: 9px; cursor: pointer; transition: background .16s ease, border-color .16s ease, transform .16s ease; }

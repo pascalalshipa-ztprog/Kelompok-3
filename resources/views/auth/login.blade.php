@@ -44,9 +44,7 @@
 
         <button class="auth-submit" type="submit">
             <span>Masuk ke Portal</span>
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-                <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <img class="auth-login-icon" src="{{ asset('docs/log-in.svg') }}" alt="" aria-hidden="true">
         </button>
     </form>
 
