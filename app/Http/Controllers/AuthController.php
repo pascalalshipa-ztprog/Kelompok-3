@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Laravel\Socialite\Facades\Socialite;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -24,6 +26,80 @@ class AuthController extends Controller
     public function showRegister(): View
     {
         return view('auth.register');
+    }
+
+    public function redirectToGoogle(): RedirectResponse
+    {
+        $clientId = config('services.google.client_id');
+        $clientSecret = config('services.google.client_secret');
+        $redirectUri = config('services.google.redirect');
+
+        if (! is_string($clientId) || trim($clientId) === ''
+            || ! is_string($clientSecret) || trim($clientSecret) === ''
+            || ! is_string($redirectUri) || trim($redirectUri) === '') {
+            return redirect()->route('login')->withErrors([
+                'identity' => 'Login Google belum dikonfigurasi. Tambahkan GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET pada .env.',
+            ]);
+        }
+
+        return Socialite::driver('google')->redirect();
+    }
+
+    public function handleGoogleCallback(): RedirectResponse
+    {
+        try {
+            $googleUser = Socialite::driver('google')->user();
+        } catch (Throwable) {
+            return redirect()->route('login')->withErrors([
+                'identity' => 'Login Google gagal. Silakan coba kembali.',
+            ]);
+        }
+
+        $email = $googleUser->getEmail();
+
+        if (! is_string($email) || $email === '') {
+            return redirect()->route('login')->withErrors([
+                'identity' => 'Akun Google tidak menyediakan alamat email.',
+            ]);
+        }
+
+        $user = User::query()->where('email', $email)->first();
+
+        if ($user === null) {
+            return redirect()->route('login')->withErrors([
+                'identity' => 'Email Google belum terdaftar sebagai akun mahasiswa.',
+            ]);
+        }
+
+        if ($user->google_id !== null && $user->google_id !== $googleUser->getId()) {
+            return redirect()->route('login')->withErrors([
+                'identity' => 'Akun Google sudah terhubung dengan identitas lain.',
+            ]);
+        }
+
+        $googleIdOwner = User::query()
+            ->where('google_id', $googleUser->getId())
+            ->where('id', '!=', $user->getKey())
+            ->exists();
+
+        if ($googleIdOwner) {
+            return redirect()->route('login')->withErrors([
+                'identity' => 'Identitas Google sudah digunakan oleh akun lain.',
+            ]);
+        }
+
+        $user->forceFill([
+            'google_id' => $googleUser->getId(),
+            'google_avatar' => $googleUser->getAvatar(),
+            'email_verified_at' => $user->email_verified_at ?? now(),
+        ])->save();
+
+        Auth::login($user, true);
+        request()->session()->regenerate();
+
+        $dashboardRoute = $user->isAdmin() ? 'admin.dashboard' : 'dashboard';
+
+        return redirect()->intended(route($dashboardRoute));
     }
 
     public function register(Request $request): RedirectResponse

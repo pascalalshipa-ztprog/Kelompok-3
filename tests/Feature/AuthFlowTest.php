@@ -10,6 +10,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Mockery;
 use Tests\TestCase;
 
 class AuthFlowTest extends TestCase
@@ -763,6 +766,62 @@ class AuthFlowTest extends TestCase
 
         $response->assertOk()->assertSee('Pagination report 1');
         $response->assertViewHas('complaints', fn ($complaints): bool => $complaints->perPage() === 10 && $complaints->count() === 1);
+    }
+
+    public function test_google_callback_links_an_existing_student_email(): void
+    {
+        $student = User::factory()->create([
+            'email' => 'cantika@kampus.ac.id',
+            'role' => 'student',
+        ]);
+
+        $googleUser = (new SocialiteUser)->map([
+            'id' => 'google-user-123',
+            'email' => 'cantika@kampus.ac.id',
+            'avatar' => 'https://example.com/avatar.png',
+        ]);
+        $provider = Mockery::mock();
+        $provider->shouldReceive('user')->once()->andReturn($googleUser);
+        Socialite::shouldReceive('driver')->once()->with('google')->andReturn($provider);
+
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($student);
+        $this->assertDatabaseHas('users', [
+            'id' => $student->id,
+            'email' => 'cantika@kampus.ac.id',
+            'google_id' => 'google-user-123',
+            'google_avatar' => 'https://example.com/avatar.png',
+        ]);
+    }
+
+    public function test_google_redirect_reports_missing_oauth_credentials(): void
+    {
+        config()->set('services.google.client_id', '');
+        config()->set('services.google.client_secret', '');
+
+        $this->get(route('auth.google'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('identity');
+    }
+
+    public function test_google_callback_rejects_an_unregistered_email(): void
+    {
+        $googleUser = (new SocialiteUser)->map([
+            'id' => 'google-user-unknown',
+            'email' => 'unknown@kampus.ac.id',
+            'avatar' => 'https://example.com/avatar.png',
+        ]);
+        $provider = Mockery::mock();
+        $provider->shouldReceive('user')->once()->andReturn($googleUser);
+        Socialite::shouldReceive('driver')->once()->with('google')->andReturn($provider);
+
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('identity');
+
+        $this->assertGuest();
     }
 
     /** @return array<string, string> */
