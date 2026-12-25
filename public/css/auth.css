@@ -213,9 +213,11 @@ body.auth-page {
     transform: translateY(-1px);
 }
 
-.auth-submit svg {
-    width: 17px;
-    height: 17px;
+.auth-submit .auth-login-icon {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    border-radius: 50%;
 }
 
 .auth-divider {

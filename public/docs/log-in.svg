@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ikon masuk">
+  <circle cx="256" cy="256" r="256" fill="#f24b43"/>
+  <g fill="none" stroke="#080b0d" stroke-width="38" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M147 160v-6c0-28 22-50 50-50h138c28 0 50 22 50 50v204c0 28-22 50-50 50H197c-28 0-50-22-50-50v-9"/>
+    <path d="M187 256h158"/>
+    <path d="m287 214 42 42-42 42"/>
+  </g>
+</svg>

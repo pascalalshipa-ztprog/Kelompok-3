@@ -59,7 +59,7 @@
                 </a>
                 <form id="portal-logout-form" method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button class="logout-button" type="submit"><span class="logout-icon" aria-hidden="true">↗</span><span>Keluar dari akun</span></button>
+                    <button class="logout-button" type="submit"><img class="logout-icon" src="{{ asset('docs/logout.svg') }}" alt="" aria-hidden="true"><span>Keluar dari akun</span></button>
                 </form>
             </div>
         </aside>
