@@ -8,7 +8,8 @@
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}?v={{ filemtime(public_path('css/portal.css')) }}">
 </head>
 <body class="portal-page">
-    <div class="portal-shell">
+    <input class="portal-menu-toggle sr-only" id="portal-menu-toggle" type="checkbox" aria-label="Buka atau tutup navigasi">
+    <div class="portal-shell" id="portal-shell">
         <aside class="sidebar" id="portal-sidebar" aria-label="Sidebar navigasi">
             <a class="brand brand--sidebar" href="{{ route(auth()->user()->isAdmin() ? 'admin.dashboard' : 'dashboard') }}">
                 <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -63,8 +64,15 @@
             </div>
         </aside>
 
+        <label class="sidebar-overlay" for="portal-menu-toggle" aria-label="Tutup navigasi"></label>
+
         <div class="portal-main">
             <header class="topbar">
+                <label class="hamburger-button" for="portal-menu-toggle" aria-label="Buka atau tutup navigasi">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </label>
                 <span class="topbar-section">Portal Pengaduan <span>/</span> @yield('title')</span>
                 <span class="topbar-date">{{ now()->timezone('Asia/Jakarta')->translatedFormat('l, d M Y') }}</span>
             </header>
