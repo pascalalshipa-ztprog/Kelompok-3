@@ -81,6 +81,7 @@ class UsersAdminFeatureTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('id="portal-sidebar"', false)
+            ->assertSee('class="offcanvas-lg offcanvas-start col-lg-2 d-lg-none"', false)
             ->assertSee('Menu utama')
             ->assertSee('Kelola Pengaduan')
             ->assertSee('Manajemen Pengguna')

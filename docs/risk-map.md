@@ -4,7 +4,7 @@ Peta ini memetakan aset aplikasi ke ancaman yang relevan dengan OWASP Top 10 202
 
 | ID | Aset | Ancaman dan dampak | OWASP | Kontrol saat ini | Prioritas |
 |---|---|---|---|---|---|
-| R-01 | Akun, sesi, dan token mahasiswa/admin | Password lemah, brute force, sesi lama, atau token bocor dapat memberi akses ke akun. | A07 Identification and Authentication Failures | Hash Laravel, aturan password, limiter login/API, regenerasi sesi, bearer token hash dengan kedaluwarsa 8 jam, dan pencabutan token saat logout/reset password. | Tinggi |
+| R-01 | Akun, sesi, dan token mahasiswa/admin | Password lemah, brute force, sesi lama, atau token bocor dapat memberi akses ke akun. | A07 Identification and Authentication Failures | Hash Laravel, aturan password, limiter login/API, regenerasi sesi, invalidasi/logout, pembersihan `url.intended`, bearer token hash dengan kedaluwarsa 8 jam, dan pencabutan token saat logout/reset password. | Tinggi |
 | R-02 | Peran dan data akun | Payload dapat mencoba menaikkan role atau mengubah atribut internal melalui mass assignment. | A01 Broken Access Control | `role` tidak mass-assignable; operasi admin memeriksa role; payload memakai data tervalidasi. | Tinggi |
 | R-03 | Data pengaduan dan pemiliknya | Mengubah ID pada URL atau mengirim `user_id` dapat membuka atau memindahkan laporan pengguna lain. | A01 Broken Access Control | `ComplaintPolicy`, query yang dibatasi pemilik, pembuatan melalui relasi user login, tes akses lintas pengguna. | Tinggi |
 | R-04 | Judul, deskripsi, dan pencarian | SQL injection dapat mengubah query; stored/reflected XSS dapat menjalankan markup pada browser korban. | A03 Injection | Eloquent binding, output Blade ter-escape, tes payload pencarian dan konten tersimpan. | Tinggi |

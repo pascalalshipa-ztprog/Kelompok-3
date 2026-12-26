@@ -15,7 +15,7 @@
     @php($profilePhotoRoute = $isAdmin ? 'admin.profile.photo' : 'profile.photo')
 
     <div class="d-flex min-vh-100">
-        <aside id="portal-sidebar" class="offcanvas-lg offcanvas-start col-lg-2" tabindex="-1" aria-labelledby="portalSidebarLabel">
+        <aside id="portal-sidebar" class="offcanvas-lg offcanvas-start col-lg-2 d-lg-none" tabindex="-1" aria-labelledby="portalSidebarLabel">
             <div class="position-relative d-flex flex-column min-vh-100 h-100 w-100 p-3 bg-success bg-gradient text-white overflow-auto">
                 <div class="position-absolute top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 pe-none"></div>
                 <div class="position-relative d-flex flex-column flex-grow-1">
@@ -100,15 +100,25 @@
             const isExpanded = desktopBreakpoint.matches
                 ? !sidebar.classList.contains('d-lg-none')
                 : sidebar.classList.contains('show');
-
             sidebarToggle.setAttribute('aria-expanded', String(isExpanded));
+        };
+
+        const closeSidebar = () => {
+            if (desktopBreakpoint.matches) {
+                sidebar.classList.add('d-lg-none');
+                return;
+            }
+
+            const offcanvas = bootstrap.Offcanvas.getInstance(sidebar);
+            if (offcanvas) {
+                offcanvas.hide();
+            }
         };
 
         sidebarToggle.addEventListener('click', () => {
             if (desktopBreakpoint.matches) {
                 sidebar.classList.toggle('d-lg-none');
                 updateSidebarToggleState();
-
                 return;
             }
 
@@ -118,6 +128,7 @@
         sidebar.addEventListener('shown.bs.offcanvas', updateSidebarToggleState);
         sidebar.addEventListener('hidden.bs.offcanvas', updateSidebarToggleState);
         desktopBreakpoint.addEventListener('change', updateSidebarToggleState);
+        closeSidebar();
         updateSidebarToggleState();
     </script>
     @include('layouts.partials.validation-messages')

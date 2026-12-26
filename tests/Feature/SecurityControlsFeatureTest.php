@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Complaint;
 use App\Models\User;
+use App\Services\TurnstileVerifier;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -11,6 +12,25 @@ use Tests\TestCase;
 class SecurityControlsFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_missing_turnstile_keys_are_bypassed_only_outside_production(): void
+    {
+        config([
+            'turnstile.site_key' => null,
+            'turnstile.secret' => null,
+        ]);
+
+        $verifier = app(TurnstileVerifier::class);
+        $this->assertTrue($verifier->verify(null, '127.0.0.1'));
+
+        app()->detectEnvironment(static fn (): string => 'production');
+
+        try {
+            $this->assertFalse($verifier->verify(null, '127.0.0.1'));
+        } finally {
+            app()->detectEnvironment(static fn (): string => 'testing');
+        }
+    }
 
     public function test_web_responses_include_security_headers(): void
     {
