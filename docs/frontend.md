@@ -31,9 +31,9 @@ kategori pada halaman daftar pengaduan.
 ### Mahasiswa
 
 1. Masuk dengan NIM atau email, atau mendaftar dengan nama, NIM, email, dan kata
-   sandi. Halaman lupa/reset kata sandi tersedia dalam UI, tetapi pengiriman
-   email sebenarnya belum diverifikasi; fitur ini belum siap digunakan sampai
-   mail service dikonfigurasi dan diuji.
+   sandi. Halaman lupa/reset kata sandi tersedia dalam UI. Mailer Resend sudah
+   dipilih di `.env` lokal, tetapi API key dan sender domain terverifikasi
+   belum dikonfigurasi; pengiriman nyata perlu diuji pada environment tujuan.
 2. Dashboard menampilkan jumlah pengaduan, lima laporan terbaru milik akun,
    dan tahap penanganan laporan aktif.
 3. Sidebar menyediakan dashboard, pembuatan dan riwayat pengaduan, serta tautan

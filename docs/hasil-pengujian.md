@@ -2,7 +2,7 @@
 
 ## Ringkasan Eksekusi
 
-Suite dijalankan pada 11 November 2026 dengan perintah:
+Suite penuh terakhir dijalankan setelah perubahan keamanan dengan perintah:
 
 ```powershell
 php artisan test --compact
@@ -10,29 +10,34 @@ php artisan test --compact
 
 | Ukuran | Hasil |
 |---|---:|
-| Tes dijalankan | 86 |
-| Lulus | 85 |
-| Gagal | 1 |
-| Assertions | 440 |
-| Durasi | 321,552 ms |
+| Tes dijalankan | 131 |
+| Lulus | 131 |
+| Gagal | 0 |
+| Assertions | 676 |
+| Durasi | 62,181 ms |
 
-**Status keseluruhan: gagal** karena tes ekspor PDF menerima HTTP 500. Tes lain
-yang dijalankan lulus.
+**Status keseluruhan: lulus.** Seluruh tes fitur, termasuk ekspor PDF dan tes
+keamanan, berhasil pada environment lokal ini.
 
 ## Hasil Per File
 
 | File tes | Jumlah | Hasil/cakupan |
 |---|---:|---|
-| `tests/Feature/AuthFlowTest.php` | 48 | Halaman autentikasi, registrasi, login, reset dan perubahan kata sandi, sesi, dashboard, pengaduan, hak akses, pencarian, pagination, dan API. |
-| `tests/Feature/TestApiTest.php` | 6 | Akses tamu, cakupan data mahasiswa/admin, field resource, pencarian, urutan data, dan pagination API. |
-| `tests/Feature/ComplaintReportFeatureTest.php` | 5 | Ekspor CSV/PDF, pembatasan peran, dan struktur template laporan PDF. Tes unduhan PDF gagal karena dependensi runtime tidak tersedia. |
+| `tests/Feature/AuthFlowTest.php` | 55 | Halaman autentikasi, registrasi, login, reset dan perubahan kata sandi, sesi, dashboard, pengaduan, hak akses, pencarian, pagination, dan API. |
+| `tests/Feature/TestApiTest.php` | 6 | API kompatibilitas berbasis sesi: akses tamu, cakupan peran, field resource, pencarian, urutan, dan pagination. |
+| `tests/Feature/Api/V1/AuthenticationTest.php` | 9 | Registrasi, bearer login, token tidak valid/kedaluwarsa/logout, reset dan perubahan password, serta rate limit. |
+| `tests/Feature/Api/V1/ComplaintTest.php` | 7 | CRUD/policy, isolasi IDOR, mass assignment, kategori/status valid, pencarian, dan pagination. |
+| `tests/Feature/Api/V1/AdministrationTest.php` | 6 | Pembatasan admin, pengelolaan akun, kategori, dashboard, dan penghapusan token akun. |
+| `tests/Feature/Api/V1/ProfileTest.php` | 3 | Resource profil aman, upload dan pembacaan foto terautentikasi, serta validasi file. |
+| `tests/Feature/ComplaintReportFeatureTest.php` | 5 | Ekspor CSV/PDF, pembatasan peran, dan struktur template laporan PDF. |
 | `tests/Feature/ProfileFeatureTest.php` | 12 | Profil, unggah dan validasi foto, batas ukuran, serta perlindungan data akun. |
-| `tests/Feature/UsersAdminFeatureTest.php` | 13 | Pencarian, urutan daftar, dashboard/navigasi peran, dan pengelolaan akun admin. |
+| `tests/Feature/UsersAdminFeatureTest.php` | 15 | Pencarian, urutan daftar, dashboard/navigasi peran, dan pengelolaan akun admin. |
+| `tests/Feature/SecurityControlsFeatureTest.php` | 11 | Security headers, HSTS, aturan password, mass assignment, SQLi, sort input, XSS, debug, dan production seeding. |
 | `tests/Feature/ExampleTest.php` | 1 | Respons halaman aplikasi. |
 | `tests/Unit/ExampleTest.php` | 1 | Tes unit dasar. |
-| **Total** | **86** | **85 lulus, 1 gagal.** |
+| **Total** | **131** | **131 lulus, 0 gagal.** |
 
-Nama seluruh 86 metode dan statusnya tercantum di
+Nama seluruh 131 metode dan statusnya tercantum di
 [inventaris pengujian pada README utama](../README.md#inventaris-kasus-pengujian).
 
 ## UI
@@ -50,55 +55,42 @@ hasil tes terbaru.
 ## Backend dan API
 
 - `php artisan route:list --except-vendor` berhasil menampilkan route aplikasi.
-- Endpoint yang diuji adalah `GET /api/complaints`, memerlukan autentikasi,
-  membatasi mahasiswa ke laporan miliknya, dan memberi admin akses ke seluruh
-  laporan.
-- Enam tes khusus API lulus; coverage mencakup respons 401 untuk tamu, struktur
-  resource, pencarian kategori/nama pelapor, urutan ID, dan 10 item per halaman.
-- Tes API terarah telah dijalankan ulang pada sesi dokumentasi ini dengan
-  `php artisan test tests/Feature/TestApiTest.php --compact`: **6 lulus, 41
-  assertions, 4,978 ms**.
+- API kompatibilitas `GET /api/complaints` tetap memerlukan sesi. API v1 berada
+  di `/api/v1` dan menggunakan bearer token Sanctum.
+- Seluruh 25 tes v1 lulus. Cakupan mencakup 401/403/404/422/429, role/IDOR,
+  mass assignment, kadaluarsa dan pencabutan token, CRUD, ekspor admin, upload
+  profil, serta pembatasan query dashboard/kategori.
+- Tes API v1 terarah: `php artisan test tests/Feature/Api/V1 --compact`:
+  **25 lulus, 118 assertions**. Tes API kompatibilitas: 6 kasus pada suite penuh.
 - Tes fitur juga mencakup autentikasi, otorisasi, validasi, CRUD, laporan CSV,
-  serta template PDF. Endpoint unduhan PDF adalah satu-satunya tes yang gagal
-  dalam eksekusi ini.
+  template PDF, dan kontrol keamanan.
 
-### Kegagalan yang ditemukan
-
-`tests/Feature/ComplaintReportFeatureTest.php:90`,
-`test_admin_can_download_a_pdf_report` mengharapkan HTTP 200 tetapi menerima
-HTTP 500. Exception yang tercatat:
-
-```text
-Class "Barryvdh\DomPDF\Facade\Pdf" not found
-```
-
-Class tersebut berasal dari dependensi
-`barryvdh/laravel-dompdf`, yang tercantum di `composer.json` namun tidak tersedia
-di `vendor/` pada lingkungan tes ini. Dependensi tidak dipulihkan dalam perubahan
-dokumentasi ini. Jalankan `composer install`, lalu ulangi tes tersebut dan suite
-penuh.
+Tes unduhan PDF, yang sebelumnya gagal pada environment berbeda karena facade
+DomPDF tidak ditemukan, lulus pada eksekusi lokal terakhir. Dependensi atau kode
+PDF tidak diubah dalam pekerjaan keamanan ini.
 
 ### Pemulihan kata sandi
 
 Suite menguji tampilan pemulihan, pengiriman notifikasi dengan `Notification::fake`,
 token reset valid/tidak valid, dan perubahan kata sandi di database pengujian.
-Tes tersebut **tidak** mengirim email melalui SMTP/mail service nyata. Karena
-konfigurasi serta verifikasi email pada environment belum selesai, fitur
-lupa/reset kata sandi belum dinyatakan siap digunakan pengguna. Rencana
+Tes tersebut **tidak** mengirim email melalui mail service nyata.
+Mailer Resend dipilih di `.env` lokal, tetapi API key dan sender domain
+terverifikasi belum dikonfigurasi; `.env` tidak disertakan di repository.
+Fitur lupa/reset kata sandi belum dinyatakan siap digunakan sebelum verifikasi
+di environment tujuan. Rencana
 penyelesaian tercantum di [Pengembangan Selanjutnya pada README](../README.md#pengembangan-selanjutnya).
 
 ## Database
 
-- Driver database aktif pada saat pemeriksaan: SQLite.
-- `php artisan migrate:status`: **8 dari 8 migration berstatus `Ran`** pada
-  database SQLite lokal yang aktif.
+- Driver database aktif pada pemeriksaan migration: MySQL lokal.
+- `php artisan migrate:status`: **10 dari 10 migration berstatus `Ran`**.
+  Migration Sanctum untuk `personal_access_tokens` dijalankan setelah
+  persetujuan pengguna.
 - Tes fitur menggunakan SQLite in-memory (`DB_DATABASE=:memory:` pada
-  `phpunit.xml`) dan `RefreshDatabase`; data tes tidak berasal dari database
-  lokal.
+  `phpunit.xml`) dan `RefreshDatabase`; hasil tes tidak mengubah data MySQL lokal.
 - Tes fitur memeriksa penyimpanan dan pembatasan data, termasuk penghapusan akun
   tanpa menghapus laporan terkait.
-- Tidak ada tes koneksi atau migration terhadap server MySQL produksi pada
-  eksekusi ini.
+- Tidak ada pengujian terhadap server MySQL produksi.
 
 ## Cara Menjalankan Ulang
 
@@ -113,7 +105,7 @@ php artisan migrate:status
 Pastikan koneksi database yang dituju sudah benar sebelum menjalankan migration.
 Lihat [panduan database](./database.md) untuk konfigurasi dan operasi migration.
 
-Kasus gagal PDF dapat diisolasi dengan:
+Tes unduhan PDF dapat diisolasi dengan:
 
 ```powershell
 php artisan test --filter=test_admin_can_download_a_pdf_report

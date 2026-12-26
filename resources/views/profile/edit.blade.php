@@ -105,7 +105,7 @@
                         <label class="form-label" for="password_confirmation">Ulangi kata sandi baru</label>
                         <input class="form-control" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="8" required>
                     </div>
-                    <p class="text-secondary small mb-0">Gunakan minimal 8 karakter.</p>
+                    <p class="text-secondary small mb-0">Gunakan minimal 8 karakter, huruf besar dan kecil, serta angka.</p>
                     <button class="btn btn-success" type="submit">Simpan kata sandi</button>
                 </form>
             </section>

@@ -22,32 +22,42 @@ class DatabaseSeeder extends Seeder
                 ),
             ]);
 
+        if (app()->isProduction()) {
+            return;
+        }
+
         $student = User::updateOrCreate(['email' => 'cantika@kampus.ac.id'], [
             'name' => 'Cantika Dwi Utari',
             'nim' => '25170023',
-            'role' => 'student',
             'password' => 'password',
         ]);
+        $student->role = 'student';
+        $student->save();
 
-        User::updateOrCreate(['email' => 'admin@kampus.ac.id'], [
+        $admin = User::updateOrCreate(['email' => 'admin@kampus.ac.id'], [
             'name' => 'Admin Kampus',
             'nim' => null,
-            'role' => 'admin',
             'password' => 'password',
         ]);
+        $admin->role = 'admin';
+        $admin->save();
 
         foreach ([
             ['title' => 'Lampu koridor gedung B mati', 'category' => 'Fasilitas', 'description' => 'Koridor lantai dua gelap sejak minggu lalu.', 'status' => 'Diproses'],
             ['title' => 'Perbaikan data kartu mahasiswa', 'category' => 'Layanan', 'description' => 'Nama pada kartu mahasiswa perlu disesuaikan.', 'status' => 'Selesai'],
         ] as $sample) {
-            $student->complaints()->firstOrCreate(
+            $complaint = $student->complaints()->firstOrCreate(
                 ['title' => $sample['title']],
                 [
                     'category_id' => $categories[$sample['category']]->id,
                     'description' => $sample['description'],
-                    'status' => $sample['status'],
                 ],
             );
+
+            if ($complaint->wasRecentlyCreated) {
+                $complaint->status = $sample['status'];
+                $complaint->save();
+            }
         }
 
         $student->complaints()->firstOrCreate(
@@ -55,7 +65,6 @@ class DatabaseSeeder extends Seeder
             [
                 'category_id' => $categories['Akademik']->id,
                 'description' => 'Mohon informasi jadwal konsultasi dosen pembimbing.',
-                'status' => 'Menunggu',
             ],
         );
     }

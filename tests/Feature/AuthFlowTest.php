@@ -87,11 +87,28 @@ class AuthFlowTest extends TestCase
         $this->post(route('password.update'), [
             'token' => $token,
             'email' => $user->email,
-            'password' => 'new-password-123',
-            'password_confirmation' => 'new-password-123',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
         ])->assertRedirect(route('login'));
 
-        $this->assertTrue(Hash::check('new-password-123', $user->refresh()->password));
+        $this->assertTrue(Hash::check('NewPassword123!', $user->refresh()->password));
+    }
+
+    public function test_reset_rejects_a_password_without_a_number(): void
+    {
+        $user = User::factory()->create(['password' => 'current-password']);
+        $token = Password::createToken($user);
+        $resetRoute = route('password.reset', ['token' => $token, 'email' => $user->email]);
+
+        $this->from($resetRoute)->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'StrongPassword',
+            'password_confirmation' => 'StrongPassword',
+        ])->assertRedirect($resetRoute)
+            ->assertSessionHasErrors('password');
+
+        $this->assertTrue(Hash::check('current-password', $user->refresh()->password));
     }
 
     public function test_invalid_reset_token_does_not_change_password(): void
@@ -102,8 +119,8 @@ class AuthFlowTest extends TestCase
             ->post(route('password.update'), [
                 'token' => 'invalid-token',
                 'email' => $user->email,
-                'password' => 'new-password-123',
-                'password_confirmation' => 'new-password-123',
+                'password' => 'NewPassword123!',
+                'password_confirmation' => 'NewPassword123!',
             ])
             ->assertRedirect(route('password.reset', ['token' => 'invalid-token', 'email' => $user->email]))
             ->assertSessionHasErrors([
@@ -166,12 +183,26 @@ class AuthFlowTest extends TestCase
 
         $this->actingAs($student)->put(route('profile.password.update'), [
             'current_password' => 'current-password',
-            'password' => 'new-password-123',
-            'password_confirmation' => 'new-password-123',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
         ])->assertRedirect(route('profile.edit'))
             ->assertSessionHas('status', 'Kata sandi berhasil diperbarui.');
 
-        $this->assertTrue(Hash::check('new-password-123', $student->refresh()->password));
+        $this->assertTrue(Hash::check('NewPassword123!', $student->refresh()->password));
+    }
+
+    public function test_student_cannot_change_password_without_a_number(): void
+    {
+        $student = User::factory()->create(['password' => 'current-password']);
+
+        $this->actingAs($student)->from(route('profile.edit'))->put(route('profile.password.update'), [
+            'current_password' => 'current-password',
+            'password' => 'StrongPassword',
+            'password_confirmation' => 'StrongPassword',
+        ])->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('password');
+
+        $this->assertTrue(Hash::check('current-password', $student->refresh()->password));
     }
 
     public function test_student_cannot_change_password_without_the_correct_current_password(): void
@@ -180,8 +211,8 @@ class AuthFlowTest extends TestCase
 
         $this->actingAs($student)->from(route('profile.edit'))->put(route('profile.password.update'), [
             'current_password' => 'incorrect-password',
-            'password' => 'new-password-123',
-            'password_confirmation' => 'new-password-123',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
         ])->assertRedirect(route('profile.edit'))
             ->assertSessionHasErrors('current_password');
 
@@ -197,12 +228,12 @@ class AuthFlowTest extends TestCase
 
         $this->actingAs($admin)->put(route('profile.password.update'), [
             'current_password' => 'current-password',
-            'password' => 'new-password-123',
-            'password_confirmation' => 'new-password-123',
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
         ])->assertRedirect(route('admin.profile.edit'))
             ->assertSessionHas('status', 'Kata sandi berhasil diperbarui.');
 
-        $this->assertTrue(Hash::check('new-password-123', $admin->refresh()->password));
+        $this->assertTrue(Hash::check('NewPassword123!', $admin->refresh()->password));
     }
 
     public function test_student_registration_creates_a_hashed_student_account(): void
@@ -211,8 +242,9 @@ class AuthFlowTest extends TestCase
             'name' => 'Cantika Dwi Utari',
             'nim' => '25170018',
             'email' => 'cantika@kampus.ac.id',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'role' => 'admin',
         ]);
 
         $response->assertRedirect(route('login'));
@@ -222,7 +254,9 @@ class AuthFlowTest extends TestCase
             'email' => 'cantika@kampus.ac.id',
             'role' => 'student',
         ]);
-        $this->assertNotSame('password123', User::query()->where('nim', '25170018')->value('password'));
+        $passwordHash = User::query()->where('nim', '25170018')->value('password');
+        $this->assertNotSame('Password123!', $passwordHash);
+        $this->assertTrue(Hash::check('Password123!', $passwordHash));
     }
 
     public function test_registration_rejects_an_existing_nim(): void
@@ -387,59 +421,28 @@ class AuthFlowTest extends TestCase
             ->assertSessionHasErrors('identity');
     }
 
-    public function test_login_is_locked_for_two_minutes_after_three_failed_attempts(): void
+    public function test_login_returns_429_after_five_failed_attempts_in_one_minute(): void
     {
-        $this->freezeTime();
-
         $student = User::factory()->create([
             'nim' => '25170018',
-            'email' => 'student@kampus.ac.id',
-            'password' => 'correct-password',
+            'password' => 'Password123!',
         ]);
-        $failedAttempts = [
-            ['identity' => $student->nim, 'password' => 'incorrect-password'],
-            ['identity' => $student->email, 'password' => 'incorrect-password'],
-            ['identity' => $student->nim, 'password' => 'incorrect-password'],
-        ];
 
-        foreach (array_slice($failedAttempts, 0, 2) as $loginData) {
-            $this->from(route('login'))->post(route('login.store'), $loginData)
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->from(route('login'))->post(route('login.store'), [
+                'identity' => $student->nim,
+                'password' => 'incorrect-password',
+            ])
                 ->assertRedirect(route('login'))
-                ->assertSessionHasErrors([
-                    'identity' => 'NIM/email atau kata sandi tidak sesuai.',
-                ]);
-
-            $this->travel(30)->seconds();
+                ->assertSessionHasErrors('identity');
         }
 
-        $this->from(route('login'))->post(route('login.store'), $failedAttempts[2])
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors([
-                'identity' => 'Terlalu banyak percobaan masuk. Silakan coba lagi dalam 2 menit.',
-            ]);
-
-        $this->followingRedirects()->from(route('login'))->post(route('login.store'), $failedAttempts[2])
-            ->assertOk()
-            ->assertSee('Terlalu banyak percobaan masuk. Silakan coba lagi dalam 2 menit.');
-
-        $this->travel(119)->seconds();
-
-        $this->from(route('login'))->post(route('login.store'), [
-            'identity' => $student->email,
-            'password' => 'correct-password',
-        ])->assertRedirect(route('login'))
-            ->assertSessionHasErrors([
-                'identity' => 'Terlalu banyak percobaan masuk. Silakan coba lagi dalam 1 menit.',
-            ]);
-
-        $this->travel(1)->seconds();
-
         $this->post(route('login.store'), [
-            'identity' => $student->email,
-            'password' => 'correct-password',
-        ])->assertRedirect(route('dashboard'));
-
-        $this->assertAuthenticatedAs($student);
+            'identity' => $student->nim,
+            'password' => 'incorrect-password',
+        ])->assertStatus(429)
+            ->assertHeader('Retry-After')
+            ->assertSee('Terlalu banyak percobaan masuk');
     }
 
     public function test_portal_uses_server_side_session_expiration_without_javascript(): void
@@ -495,13 +498,16 @@ class AuthFlowTest extends TestCase
     public function test_student_can_create_a_complaint(): void
     {
         $student = User::factory()->create();
+        $otherStudent = User::factory()->create();
         $category = Category::factory()->create(['name' => 'Fasilitas', 'slug' => 'fasilitas']);
 
         $response = $this->actingAs($student)->post(route('complaints.store'), [
             'category_id' => $category->id,
             'title' => 'Lampu koridor padam',
-            'description' => 'Lampu koridor gedung B sudah padam sejak minggu lalu.',
+            'description' => 'Lampu koridor gedung B sudah padam sejak minggu lalu dan belum diperbaiki oleh petugas fasilitas kampus.',
             'location' => 'Gedung B lantai 2',
+            'user_id' => $otherStudent->id,
+            'status' => 'Selesai',
         ]);
 
         $response->assertRedirect();
@@ -520,7 +526,7 @@ class AuthFlowTest extends TestCase
             ->post(route('complaints.store'), [
                 'category_id' => 99999,
                 'title' => 'Lampu koridor padam',
-                'description' => 'Lampu koridor gedung B sudah padam sejak minggu lalu.',
+                'description' => 'Lampu koridor gedung B sudah padam sejak minggu lalu dan belum diperbaiki oleh petugas fasilitas kampus.',
             ])
             ->assertRedirect(route('complaints.create'))
             ->assertSessionHasErrors('category_id');
@@ -868,8 +874,8 @@ class AuthFlowTest extends TestCase
             'name' => 'Cantika Dwi Utari',
             'nim' => '25170018',
             'email' => 'cantika@kampus.ac.id',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
         ], $overrides);
     }
 }

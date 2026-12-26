@@ -6,9 +6,10 @@ cara memeriksa skema. Diagram ERD dan kamus data terperinci ada di
 
 ## Teknologi dan Konfigurasi
 
-Database lokal default adalah SQLite. MySQL dapat digunakan dengan mengganti
-`DB_CONNECTION` dan parameter terkait di `.env`. Jangan menaruh nilai rahasia
-atau konfigurasi database produksi di dokumentasi maupun repository.
+Driver database untuk instalasi baru ditentukan oleh `DB_CONNECTION` di
+`.env`. PHPUnit memakai SQLite in-memory; database lokal yang diverifikasi pada
+sesi ini memakai MySQL. Jangan menaruh nilai rahasia atau konfigurasi database
+produksi di dokumentasi maupun repository.
 
 PHPUnit dikonfigurasi memakai SQLite in-memory (`:memory:`) dan trait
 `RefreshDatabase` pada tes fitur. Karena itu tes tidak memakai isi database lokal
@@ -17,7 +18,7 @@ dicakup tes dijalankan di database pengujian yang terisolasi.
 
 ## Migration dan Tabel
 
-Delapan berkas migration di `database/migrations/` membangun tabel aplikasi dan
+Sepuluh berkas migration di `database/migrations/` membangun tabel aplikasi dan
 tabel pendukung Laravel:
 
 | Migration | Perubahan utama |
@@ -30,6 +31,8 @@ tabel pendukung Laravel:
 | `2026_10_29_085042_create_complaints_table.php` | Tabel pengaduan dan foreign key. |
 | `2026_10_29_085117_add_role_to_users_table.php` | Peran `student` atau `admin`. |
 | `2026_10_29_115432_add_profile_photo_path_to_users_table.php` | Path foto profil nullable. |
+| `2026_12_25_120202_add_google_fields_to_users_table.php` | Identitas dan avatar Google nullable. |
+| `2026_12_25_214736_create_personal_access_tokens_table.php` | Token bearer Sanctum yang disimpan sebagai hash. |
 
 Migration adalah sumber kebenaran skema. Jangan mengedit database lokal secara
 manual sebagai pengganti migration.
@@ -44,6 +47,10 @@ manual sebagai pengganti migration.
 - **`complaints`**: `user_id` nullable, `category_id`, judul (maksimal 140
   karakter), deskripsi, lokasi nullable (maksimal 180 karakter), status, dan
   timestamps. Ada indeks pada `(user_id, created_at)` dan `(status, created_at)`.
+- **`personal_access_tokens`**: relasi morf `tokenable`, nama token, hash SHA-256
+  unik, abilities, waktu penggunaan terakhir, dan waktu kedaluwarsa. Tabel ini
+  dipakai Sanctum untuk API bearer token; plaintext token hanya diberikan saat
+  login dan tidak disimpan di database.
 
 Status pengaduan yang valid: `Menunggu`, `Diproses`, `Selesai`, dan `Ditolak`.
 Detail field dan constraint ada di [ERD.md](./ERD.md).
@@ -87,10 +94,11 @@ nama database, username, dan password di `.env` sebelum menjalankan migration.
 Pastikan koneksi yang aktif benar sebelum menjalankan perintah yang mengubah
 skema.
 
-Verifikasi pada sesi dokumentasi ini: driver database aktif terkonfigurasi sebagai
-SQLite dan seluruh 8 dari 8 migration tercatat `Ran`. Verifikasi ini hanya
-mencakup database lokal yang aktif; koneksi MySQL bukan bagian dari pemeriksaan.
-Hasil tes migration dan perilaku data tercatat di
+Verifikasi setelah penambahan Sanctum: database lokal aktif menggunakan MySQL
+dan 10 dari 10 migration berstatus `Ran`, termasuk migration
+`personal_access_tokens` yang disetujui pengguna. Tes PHPUnit tetap memakai
+SQLite in-memory yang terisolasi. Verifikasi ini bukan pengujian koneksi atau
+deployment MySQL produksi. Hasil tes migration dan perilaku data tercatat di
 [hasil-pengujian.md](./hasil-pengujian.md).
 
 ## Backup dan Operasional

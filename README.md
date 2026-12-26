@@ -32,8 +32,10 @@ admin mengelola tindak lanjut pengaduan dan akun mahasiswa.
 - Composer
 
 Aplikasi tidak memerlukan Node.js, npm, Vite, atau proses build frontend.
-Alur lupa/reset kata sandi belum siap digunakan secara nyata: pengiriman tautan
-email belum dikonfigurasi dan diverifikasi dengan layanan email. Lihat bagian
+Alur lupa/reset kata sandi belum siap dinyatakan operasional: mailer Resend
+sudah dipilih di `.env` lokal, tetapi API key dan alamat pengirim pada domain
+terverifikasi belum disiapkan. Pengiriman ke inbox nyata belum diverifikasi.
+Setelan lokal tidak disertakan di repository. Lihat bagian
 [Pengembangan Selanjutnya](#pengembangan-selanjutnya).
 
 ## Menjalankan Secara Lokal
@@ -111,10 +113,12 @@ produksi.
 Daftar mahasiswa diurutkan berdasarkan NIM secara ascending. Foto baru langsung
 disimpan saat formulir profil dikirim.
 
-Endpoint JSON `GET /api/complaints` juga tersedia bagi pengguna yang sudah
-masuk. Data mahasiswa dibatasi pada pengaduan miliknya, sedangkan admin dapat
-melihat semua pengaduan. Pencarian mendukung judul, deskripsi, kategori, dan
-nama pelapor.
+API v1 tersedia di `/api/v1` menggunakan bearer token Sanctum untuk autentikasi,
+dashboard, kategori, pengaduan, profil, manajemen akun admin, dan ekspor laporan.
+Mahasiswa hanya dapat mengakses laporan miliknya sesuai policy; admin memperoleh
+akses administrasi. Endpoint kompatibilitas `GET /api/complaints` tetap
+menggunakan sesi web. Lihat [panduan API v1](docs/api-v1.md) untuk seluruh
+endpoint, contoh PowerShell/Postman, dan pengujian keamanan mandiri.
 
 ### Autentikasi dan Session
 
@@ -126,7 +130,7 @@ tetap dipertahankan.
 
 ## Pengujian dan Status Verifikasi
 
-Verifikasi suite penuh sebelumnya dijalankan pada 11 November 2026. Perintahnya:
+Verifikasi suite penuh terakhir dijalankan setelah perubahan keamanan dengan:
 
 ```powershell
 php artisan test --compact
@@ -134,50 +138,20 @@ php artisan test --compact
 
 | Area | Pemeriksaan | Hasil |
 |---|---|---|
-| UI | Tes fitur HTTP merender halaman Blade dan memeriksa autentikasi, navigasi berbasis peran, dashboard, profil, pengaduan, manajemen pengguna, serta validasi. | Kasus UI server-side lulus; satu kegagalan suite adalah ekspor PDF, bukan render UI. Pengujian visual/responsif di browser belum dilakukan; ikuti checklist di [panduan frontend](docs/frontend.md). |
-| Backend/API | Route terdaftar; tes API memeriksa autentikasi, cakupan data per peran, pencarian, urutan, pagination, dan bentuk JSON. | `route:list` berhasil. Tes API terarah yang dijalankan ulang pada sesi dokumentasi ini: **6 lulus, 41 assertions**. |
-| Database | Status migration pada database lokal SQLite aktif; tes fitur memakai SQLite in-memory. | 8 dari 8 migration berstatus `Ran`. Server MySQL tidak diuji. |
-| Suite | 86 tes, 440 assertions. | 85 lulus, 1 gagal. |
+| UI | Tes fitur HTTP merender halaman Blade dan memeriksa autentikasi, navigasi berbasis peran, dashboard, profil, pengaduan, manajemen pengguna, serta validasi. | Tes server-side lulus; pengujian visual/responsif di browser belum dilakukan. Ikuti checklist di [panduan frontend](docs/frontend.md). |
+| Backend/API | Tes memeriksa Sanctum bearer auth, kedaluwarsa/pencabutan token, IDOR, role admin, validasi, CRUD, profil, dashboard, dan API kompatibilitas. | `route:list` berhasil; 25 tes API v1 lulus. |
+| Database | Migration dijalankan pada MySQL lokal; tes fitur memakai SQLite in-memory. | 10 dari 10 migration berstatus `Ran`; server produksi tidak diuji. |
+| Suite | 131 tes, 676 assertions. | 131 lulus, 0 gagal. |
 
-Satu kegagalan adalah tes unduhan PDF
-`ComplaintReportFeatureTest::test_admin_can_download_a_pdf_report`: request
-berakhir HTTP 500 karena class
-`Barryvdh\DomPDF\Facade\Pdf` tidak ditemukan pada lingkungan yang diuji.
-Dependensi `barryvdh/laravel-dompdf` tercantum di `composer.json`; pulihkan
-dependensi dengan `composer install`, lalu jalankan ulang tes PDF dan suite.
-Kegagalan ini belum diperbaiki dalam perubahan dokumentasi ini.
+Tes unduhan PDF lulus pada eksekusi suite terakhir. Hasil ini hanya menunjukkan
+tes aplikasi lokal, bukan verifikasi pengiriman email nyata, browser visual,
+atau server produksi.
 
 ### Cara Menguji API
 
-API yang tersedia saat ini hanya **`GET /api/complaints`** (baca-saja) dan
-memerlukan sesi login Laravel. Belum tersedia endpoint API untuk membuat,
-mengubah, atau menghapus pengaduan. Jalankan aplikasi lokal dengan `php artisan
-serve`, lalu gunakan Postman atau klien HTTP lain:
-
-1. Pastikan database sudah dimigrasikan dan data demo tersedia. Login ke aplikasi
-   melalui browser/Postman sebagai mahasiswa atau admin. Untuk Postman, mulai
-   dengan `GET http://127.0.0.1:8000/login`, pertahankan cookie sesi, lalu kirim
-   form `POST /login` dengan field `identity` (NIM atau email) dan `password`.
-   Sertakan token CSRF `_token` dari form login; cookie dan token sesi harus
-   berasal dari sesi yang sama.
-2. Kirim `GET http://127.0.0.1:8000/api/complaints` dengan header
-   `Accept: application/json` dan cookie sesi login yang sama.
-3. Uji pencarian dan pagination dengan
-   `GET /api/complaints?search=lampu&page=1`.
-4. Ulangi dengan akun mahasiswa (hanya laporannya sendiri) dan admin (semua
-   laporan). Tanpa login, request yang menerima JSON seharusnya memberi HTTP
-   `401`. Respons sukses berisi `data`, `links`, dan `meta`; data per halaman
-   maksimal 10 laporan.
-5. Untuk pengujian otomatis API yang terisolasi, dari root proyek jalankan:
-
-```powershell
-php artisan test tests/Feature/TestApiTest.php --compact
-php artisan route:list --path=api/complaints
-```
-
-Tes otomatis terakhir untuk file API menghasilkan 6 tes lulus dan 41
-assertions. Tes API menggunakan SQLite in-memory; langkah Postman di atas
-menguji sesi aplikasi lokal yang sedang berjalan.
+Ikuti [panduan API v1](docs/api-v1.md) untuk autentikasi bearer, request contoh,
+daftar endpoint lengkap, skenario keamanan manual, dan perintah tes otomatis.
+API lama `GET /api/complaints` tetap tersedia untuk integrasi berbasis sesi.
 
 ### Cara Menjalankan Semua Tes
 
@@ -199,12 +173,14 @@ php artisan migrate:status
 
 Daftar setiap kasus, statusnya pada eksekusi suite penuh, dan cakupan dirinci di
 bagian [Inventaris kasus pengujian](#inventaris-kasus-pengujian) serta
-[laporan pengujian](docs/hasil-pengujian.md). Laporan suite penuh yang tercatat:
-**86 tes; 85 lulus; 1 gagal; 440 assertions**. Tes API terarah yang dijalankan
-ulang terpisah: **6 lulus; 41 assertions**.
+[laporan pengujian](docs/hasil-pengujian.md). Suite penuh terakhir: **131 tes; 131 lulus; 0 gagal; 676 assertions**. Tes API
+v1: **25 lulus**. Hasil security test dan audit dependensi dicatat di
+[checklist keamanan](docs/security-checklist.md) dan
+[hasil uji keamanan](docs/security-test.md).
 
-Tes PHPUnit menggunakan database SQLite in-memory sesuai `phpunit.xml`, bukan
-data SQLite lokal atau database MySQL produksi. Untuk menjalankan ulang:
+Tes PHPUnit menggunakan database SQLite in-memory sesuai `phpunit.xml`. Migration
+Sanctum juga berhasil dijalankan pada database MySQL lokal yang dikonfirmasi;
+database MySQL produksi tidak diuji. Untuk menjalankan ulang:
 
 ```powershell
 php artisan test
@@ -213,12 +189,11 @@ php artisan migrate:status
 
 ### Inventaris Kasus Pengujian
 
-Berikut seluruh 86 metode tes (85 nama unik; kasus tamu API ada di dua file) yang
-ditemukan di suite dan statusnya dalam eksekusi penuh pada 11 November 2026.
-Semua lulus kecuali kasus PDF yang ditandai **GAGAL** (85 lulus, 1 gagal).
+Berikut seluruh 131 metode tes yang ditemukan di suite dan statusnya pada
+eksekusi penuh terakhir. Semua lulus.
 
 <details>
-<summary>AuthFlowTest.php — 48 kasus</summary>
+<summary>AuthFlowTest.php — 55 kasus</summary>
 
 - `test_root_redirects_to_the_login_page`
 - `test_login_page_is_rendered`
@@ -227,10 +202,13 @@ Semua lulus kecuali kasus PDF yang ditandai **GAGAL** (85 lulus, 1 gagal).
 - `test_password_recovery_sends_a_reset_notification_to_the_registered_user`
 - `test_password_recovery_does_not_disclose_unknown_email_addresses`
 - `test_valid_reset_token_changes_password_and_returns_to_login`
+- `test_reset_rejects_a_password_without_a_number`
 - `test_invalid_reset_token_does_not_change_password`
 - `test_register_page_is_rendered`
+- `test_registration_validation_messages_are_in_indonesian`
 - `test_password_change_form_is_available_on_the_profile_not_the_sidebar`
 - `test_student_can_change_password_with_their_current_password`
+- `test_student_cannot_change_password_without_a_number`
 - `test_student_cannot_change_password_without_the_correct_current_password`
 - `test_admin_can_change_password_from_their_profile`
 - `test_student_registration_creates_a_hashed_student_account`
@@ -245,7 +223,7 @@ Semua lulus kecuali kasus PDF yang ditandai **GAGAL** (85 lulus, 1 gagal).
 - `test_admin_login_ignores_an_intended_student_dashboard`
 - `test_admin_login_ignores_an_intended_student_complaint_page`
 - `test_login_rejects_an_invalid_password`
-- `test_login_is_locked_for_two_minutes_after_three_failed_attempts`
+- `test_login_returns_429_after_five_failed_attempts_in_one_minute`
 - `test_portal_uses_server_side_session_expiration_without_javascript`
 - `test_guest_is_redirected_from_the_complaint_list`
 - `test_role_specific_complaint_routes_are_direct_and_restricted`
@@ -253,6 +231,7 @@ Semua lulus kecuali kasus PDF yang ditandai **GAGAL** (85 lulus, 1 gagal).
 - `test_student_can_create_a_complaint`
 - `test_student_cannot_create_a_complaint_with_an_invalid_category`
 - `test_student_can_view_only_their_own_complaints`
+- `test_complaint_lists_render_one_detail_link_per_complaint_for_each_role`
 - `test_complaint_list_is_ordered_by_ascending_id`
 - `test_student_dashboard_shows_five_latest_complaints_in_ascending_id_order`
 - `test_student_can_edit_own_pending_complaint_without_changing_status`
@@ -268,6 +247,40 @@ Semua lulus kecuali kasus PDF yang ditandai **GAGAL** (85 lulus, 1 gagal).
 - `test_complaint_api_returns_only_the_demo_students_own_records`
 - `test_complaint_api_returns_all_records_to_the_demo_admin`
 - `test_complaint_list_is_paginated`
+- `test_google_callback_links_an_existing_student_email`
+- `test_google_redirect_reports_missing_oauth_credentials`
+- `test_google_callback_rejects_an_unregistered_email`
+
+</details>
+
+<details>
+<summary>Api/V1 — 25 kasus (seluruhnya lulus)</summary>
+
+- `test_guest_receives_401_without_a_valid_bearer_token`
+- `test_registration_cannot_assign_an_admin_role_or_sensitive_user_fields`
+- `test_registered_student_can_login_and_use_the_issued_bearer_token`
+- `test_invalid_credentials_return_401_without_creating_a_token`
+- `test_logout_revokes_only_the_current_token`
+- `test_expired_token_returns_401`
+- `test_password_reset_sends_a_generic_response_and_revokes_existing_tokens`
+- `test_authenticated_password_change_requires_the_current_password_and_revokes_tokens`
+- `test_login_is_limited_to_five_attempts_per_identity_and_ip_per_minute`
+- `test_student_receives_only_their_complaints`
+- `test_student_cannot_read_or_delete_another_students_complaint`
+- `test_student_can_create_a_complaint_without_assigning_owner_or_status`
+- `test_admin_cannot_create_a_student_complaint`
+- `test_inactive_category_and_invalid_page_size_return_422`
+- `test_student_cannot_change_complaint_status_but_admin_can`
+- `test_search_input_is_bound_and_does_not_bypass_student_scope`
+- `test_student_receives_403_from_admin_endpoints`
+- `test_admin_user_list_excludes_admin_accounts_and_searches_students`
+- `test_admin_cannot_manage_another_admin_or_change_a_student_role`
+- `test_admin_cannot_change_a_student_email`
+- `test_admin_can_delete_a_student_and_revoke_their_tokens`
+- `test_categories_and_dashboard_data_are_scoped_by_role`
+- `test_authenticated_student_can_view_only_safe_profile_fields`
+- `test_student_can_upload_and_read_their_private_profile_photo`
+- `test_photo_upload_requires_an_allowed_image`
 
 </details>
 
@@ -284,11 +297,11 @@ Semua lulus kecuali kasus PDF yang ditandai **GAGAL** (85 lulus, 1 gagal).
 </details>
 
 <details>
-<summary>ComplaintReportFeatureTest.php — 5 kasus</summary>
+<summary>ComplaintReportFeatureTest.php — 5 kasus (seluruhnya lulus)</summary>
 
 - `test_admin_can_download_a_structured_excel_compatible_csv_report`
 - `test_student_cannot_download_the_admin_complaint_report`
-- `test_admin_can_download_a_pdf_report` — **GAGAL**: HTTP 500, facade DomPDF tidak ditemukan.
+- `test_admin_can_download_a_pdf_report`
 - `test_student_cannot_download_the_admin_pdf_report`
 - `test_pdf_report_view_includes_explanation_chart_and_workflow_diagram`
 
@@ -313,14 +326,16 @@ Semua lulus kecuali kasus PDF yang ditandai **GAGAL** (85 lulus, 1 gagal).
 </details>
 
 <details>
-<summary>UsersAdminFeatureTest.php — 13 kasus</summary>
+<summary>UsersAdminFeatureTest.php — 15 kasus</summary>
 
 - `test_admin_can_view_and_search_users`
 - `test_admin_accounts_are_excluded_from_user_management_actions`
 - `test_admin_user_directory_orders_students_by_nim_ascending`
 - `test_admin_sidebar_shows_administration_role_and_user_management`
 - `test_admin_dashboard_shows_user_and_complaint_pie_chart_totals`
+- `test_admin_dashboard_renders_one_detail_link_for_each_recent_complaint`
 - `test_student_sidebar_shows_student_menu_without_admin_links`
+- `test_student_dashboard_renders_one_detail_link_for_each_recent_complaint`
 - `test_student_cannot_access_user_management`
 - `test_legacy_users_route_remains_available_to_admins_only`
 - `test_admin_can_update_user_details_without_changing_their_role`
@@ -328,6 +343,23 @@ Semua lulus kecuali kasus PDF yang ditandai **GAGAL** (85 lulus, 1 gagal).
 - `test_admin_can_delete_a_student_and_keep_their_complaints`
 - `test_admin_cannot_delete_their_own_account`
 - `test_admin_cannot_delete_another_admin`
+
+</details>
+
+<details>
+<summary>SecurityControlsFeatureTest.php — 11 kasus (seluruhnya lulus)</summary>
+
+- `test_web_responses_include_security_headers`
+- `test_secure_web_responses_include_hsts`
+- `test_registration_rejects_a_password_without_mixed_case_letters`
+- `test_registration_rejects_a_password_without_a_number`
+- `test_model_mass_assignment_ignores_security_sensitive_attributes`
+- `test_complaint_search_treats_sql_injection_as_literal_text`
+- `test_unrecognized_sort_input_does_not_change_complaint_order`
+- `test_stored_complaint_xss_is_rendered_as_text`
+- `test_reflected_search_xss_is_rendered_as_text`
+- `test_debug_disabled_error_page_does_not_expose_stack_details`
+- `test_production_seeding_does_not_create_demo_accounts`
 
 </details>
 
@@ -367,9 +399,9 @@ Prioritas berikut adalah rencana, bukan fitur yang dinyatakan telah selesai:
 
 1. **Selesaikan pemulihan/reset kata sandi untuk penggunaan nyata.** Route,
    tampilan, controller, dan tes otomatis untuk token/notifikasi sudah ada,
-   tetapi pengiriman email sebenarnya belum dikonfigurasi atau diuji di
-   environment aplikasi. Konfigurasikan SMTP/mail service di `.env`, uji
-   penerimaan email dan masa berlaku token dari awal sampai akhir, penanganan
+   tetapi pengiriman email sebenarnya belum diuji end-to-end. Konfigurasikan
+   mail service API di `.env` pada setiap environment, uji penerimaan email dan
+   masa berlaku token dari awal sampai akhir, penanganan
    token kedaluwarsa, serta respons kegagalan mail. Jangan menaruh credential
    mail dalam repository. Sampai diverifikasi, jangan anggap lupa/reset kata
    sandi sudah siap dipakai pengguna.
@@ -379,10 +411,10 @@ Prioritas berikut adalah rencana, bukan fitur yang dinyatakan telah selesai:
 3. **Lakukan tes UI manual lintas perangkat dan browser.** Uji login, alur
    pengaduan, profil, manajemen akun, aksesibilitas keyboard, responsivitas, dan
    tampilan error; simpan hasil/checklist dengan tanggal dan environment.
-4. **Rencanakan cakupan API berikutnya.** Bila diperlukan, tetapkan kontrak,
-   validasi, otorisasi, respons, serta tes integrasi untuk membuat, memperbarui,
-   dan menghapus pengaduan. Endpoint sekarang hanya baca-saja; jangan
-   menganggap operasi tulis sudah tersedia.
+4. **Uji API v1 di klien HTTP.** Jalankan skenario Postman/PowerShell pada
+   [panduan API v1](docs/api-v1.md) dengan akun mahasiswa dan admin di database
+   lokal; verifikasi email reset nyata hanya setelah Resend dan sender domain
+   terverifikasi dikonfigurasi.
 5. **Verifikasi kompatibilitas MySQL dan operasional data.** Jalankan migration
    serta tes integrasi di database MySQL terisolasi, dan siapkan prosedur backup
    serta pemulihan yang sesuai environment.
@@ -396,9 +428,11 @@ Prioritas berikut adalah rencana, bukan fitur yang dinyatakan telah selesai:
   kendala proyek.
 - [Panduan frontend](docs/frontend.md) — halaman, alur UI, aset, dan checklist pemeriksaan.
 - [Panduan backend](docs/README.md) — struktur backend, route, controller, keamanan akses, dan alur request.
+- [Panduan API v1](docs/api-v1.md) — bearer auth, seluruh endpoint, contoh Postman/PowerShell, serta uji keamanan mandiri.
 - [Panduan database](docs/database.md) — migration, konfigurasi, operasi, dan pemeriksaan database.
 - [ERD dan kamus data](docs/ERD.md) — relasi, field, constraint, dan hak akses.
 - [Laporan pengujian](docs/hasil-pengujian.md) — rincian hasil suite dan batasan verifikasi.
+- [Checklist keamanan](docs/security-checklist.md) dan [bukti uji keamanan](docs/security-test.md).
 
 #### Gambar dokumentasi
 
@@ -426,6 +460,7 @@ memori lebih besar.
 - `database/seeders/` — kategori dan data demo.
 - `resources/views/` — halaman Blade.
 - `public/css/` — stylesheet statis.
-- `routes/web.php` — rute halaman dan endpoint JSON.
+- `routes/web.php` — rute halaman dan endpoint JSON kompatibilitas.
+- `routes/api.php` — endpoint bearer-token API v1.
 - `tests/` — tes fitur dan unit.
 - `docs/` — dokumentasi frontend, backend, database, ERD, dan laporan pengujian.

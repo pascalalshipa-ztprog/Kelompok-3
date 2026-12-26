@@ -45,6 +45,7 @@
             <div class="col-12 col-md-6">
                 <label class="form-label" for="password">Kata sandi</label>
                 <input class="form-control @error('password') is-invalid @enderror" id="password" name="password" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" minlength="8" required>
+                <div class="form-text">Gunakan huruf besar, huruf kecil, dan angka.</div>
                 @error('password')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
