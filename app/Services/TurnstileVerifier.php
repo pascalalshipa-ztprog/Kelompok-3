@@ -8,11 +8,13 @@ class TurnstileVerifier
 {
     public function verify(?string $token, string $ip): bool
     {
-        if (app()->runningUnitTests()) {
+        $secret = (string) config('turnstile.secret');
+        $siteKey = (string) config('turnstile.site_key');
+
+        if (! app()->isProduction() && $secret === '' && $siteKey === '') {
             return true;
         }
 
-        $secret = (string) config('turnstile.secret');
         if ($secret === '' || $token === null || $token === '') {
             return false;
         }

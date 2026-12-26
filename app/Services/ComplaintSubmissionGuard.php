@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Complaint;
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ComplaintSubmissionGuard
@@ -83,10 +84,9 @@ class ComplaintSubmissionGuard
 
             if ($titleSimilarity >= self::DUPLICATE_SIMILARITY_PERCENT
                 || $descriptionSimilarity >= self::DUPLICATE_SIMILARITY_PERCENT) {
-                throw new HttpException(
-                    422,
-                    'Pengaduan yang sama atau sangat mirip sudah pernah dikirim dalam 7 hari terakhir. Periksa laporan sebelumnya atau tambahkan detail baru.',
-                );
+                throw ValidationException::withMessages([
+                    'description' => 'Pengaduan yang sama atau sangat mirip sudah pernah dikirim dalam 7 hari terakhir. Periksa laporan sebelumnya atau tambahkan detail baru.',
+                ]);
             }
         }
 

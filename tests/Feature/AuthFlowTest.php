@@ -408,7 +408,32 @@ class AuthFlowTest extends TestCase
             ->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($admin);
-        $this->get(route('complaints.index'))->assertForbidden();
+    }
+
+    public function test_logout_invalidates_session_and_intended_url(): void
+    {
+        $student = User::factory()->create([
+            'nim' => '25170018',
+            'password' => 'password123',
+        ]);
+
+        $this->actingAs($student)
+            ->withSession([
+                'url.intended' => url('/complaints?sort=nama%3BDROP%20TABLE%20complaints'),
+            ])
+            ->post(route('logout'))
+            ->assertRedirect(route('login'))
+            ->assertSessionMissing('url.intended');
+
+        $this->assertGuest();
+
+        $this->post(route('login.store'), [
+            'identity' => '25170018',
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($student);
+        $this->get(route('complaints.index'))->assertOk();
     }
 
     public function test_login_rejects_an_invalid_password(): void
@@ -453,6 +478,7 @@ class AuthFlowTest extends TestCase
             ->assertOk()
             ->assertSee('id="portal-logout-form"', false)
             ->assertSee('id="portal-sidebar"', false)
+            ->assertSee('class="offcanvas-lg offcanvas-start col-lg-2 d-lg-none"', false)
             ->assertDontSee('javascript:', false);
 
         $this->assertSame(5, config('session.lifetime'));

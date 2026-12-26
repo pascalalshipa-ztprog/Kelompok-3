@@ -130,6 +130,17 @@ tetap dipertahankan.
 
 ## Pengujian dan Status Verifikasi
 
+### UK-08 — Validasi CSRF **Sudah diperbaiki**
+
+`bootstrap/app.php` sekarang memanggil `validateCsrfTokens()` tanpa pengecualian
+route web. Pengujian langsung dengan server Laravel lokal membuktikan:
+
+- `POST /login` tanpa `_token` → `419 Page Expired`
+- `POST /user/complaints` tanpa `_token` → `419 Page Expired`
+
+Tidak ada pengecualian `login`, `*`, atau route `web` lainnya. Form tetap harus
+memuat `@csrf` atau header CSRF yang sesuai.
+
 Verifikasi suite penuh terakhir dijalankan setelah perubahan keamanan dengan:
 
 ```powershell
@@ -141,7 +152,7 @@ php artisan test --compact
 | UI | Tes fitur HTTP merender halaman Blade dan memeriksa autentikasi, navigasi berbasis peran, dashboard, profil, pengaduan, manajemen pengguna, serta validasi. | Tes server-side lulus; pengujian visual/responsif di browser belum dilakukan. Ikuti checklist di [panduan frontend](docs/frontend.md). |
 | Backend/API | Tes memeriksa Sanctum bearer auth, kedaluwarsa/pencabutan token, IDOR, role admin, validasi, CRUD, profil, dashboard, dan API kompatibilitas. | `route:list` berhasil; 25 tes API v1 lulus. |
 | Database | Migration dijalankan pada MySQL lokal; tes fitur memakai SQLite in-memory. | 10 dari 10 migration berstatus `Ran`; server produksi tidak diuji. |
-| Suite | 131 tes, 676 assertions. | 131 lulus, 0 gagal. |
+| Suite | 142 tes, 715 assertions. | 142 lulus, 0 gagal. |
 
 Tes unduhan PDF lulus pada eksekusi suite terakhir. Hasil ini hanya menunjukkan
 tes aplikasi lokal, bukan verifikasi pengiriman email nyata, browser visual,
@@ -173,7 +184,7 @@ php artisan migrate:status
 
 Daftar setiap kasus, statusnya pada eksekusi suite penuh, dan cakupan dirinci di
 bagian [Inventaris kasus pengujian](#inventaris-kasus-pengujian) serta
-[laporan pengujian](docs/hasil-pengujian.md). Suite penuh terakhir: **131 tes; 131 lulus; 0 gagal; 676 assertions**. Tes API
+[laporan pengujian](docs/hasil-pengujian.md). Suite penuh terakhir: **142 tes; 142 lulus; 0 gagal; 715 assertions**. Tes API
 v1: **25 lulus**. Hasil security test dan audit dependensi dicatat di
 [checklist keamanan](docs/security-checklist.md) dan
 [hasil uji keamanan](docs/security-test.md).
@@ -189,11 +200,11 @@ php artisan migrate:status
 
 ### Inventaris Kasus Pengujian
 
-Berikut seluruh 131 metode tes yang ditemukan di suite dan statusnya pada
+Berikut seluruh 142 metode tes yang ditemukan di suite dan statusnya pada
 eksekusi penuh terakhir. Semua lulus.
 
 <details>
-<summary>AuthFlowTest.php — 55 kasus</summary>
+<summary>AuthFlowTest.php — 56 kasus</summary>
 
 - `test_root_redirects_to_the_login_page`
 - `test_login_page_is_rendered`
@@ -222,6 +233,7 @@ eksekusi penuh terakhir. Semua lulus.
 - `test_student_login_ignores_an_intended_admin_complaint_page`
 - `test_admin_login_ignores_an_intended_student_dashboard`
 - `test_admin_login_ignores_an_intended_student_complaint_page`
+- `test_logout_invalidates_session_and_intended_url`
 - `test_login_rejects_an_invalid_password`
 - `test_login_returns_429_after_five_failed_attempts_in_one_minute`
 - `test_portal_uses_server_side_session_expiration_without_javascript`
@@ -436,17 +448,18 @@ Prioritas berikut adalah rencana, bukan fitur yang dinyatakan telah selesai:
 
 #### Gambar dokumentasi
 
-![Struktur laporan proyek](docs/struktur-laporan-proyek.svg)
+![Struktur laporan proyek](docs/images/struktur-laporan-proyek.svg)
 
-![Roadmap milestone proyek M1–M3](docs/roadmap-m1-m3.svg)
+![Roadmap milestone proyek M1–M3](docs/images/roadmap-m1-m3.svg)
+
 
 Diagram alur pengguna, arsitektur aplikasi, ERD, serta screenshot dashboard
 tersedia di [folder docs](docs/).
 
-SVG untuk materi presentasi tersedia sebagai [cakupan MVP](docs/ppt1.svg),
-[matriks peran](docs/ppt2.svg), [status kebutuhan MUST](docs/ppt3.svg),
-[arsitektur dan tech stack](docs/ppt4.svg), [user flow](docs/ppt5.svg),
-[ERD](docs/ppt6.svg), dan [milestone serta alur kerja](docs/ppt7.svg).
+SVG untuk materi presentasi tersedia sebagai [cakupan MVP](docs/images/ppt1.svg),
+[matriks peran](docs/images/ppt2.svg), [status kebutuhan MUST](docs/images/ppt3.svg),
+[arsitektur dan tech stack](docs/images/ppt4.svg), [user flow](docs/images/ppt5.svg),
+[ERD](docs/images/ppt6.svg), dan [milestone serta alur kerja](docs/images/ppt7.svg).
 
 Catatan kapasitas: ekspor CSV membaca data secara bertahap, tetapi ekspor PDF
 saat ini memuat seluruh pengaduan sekaligus ke memori untuk dirender. Jika jumlah

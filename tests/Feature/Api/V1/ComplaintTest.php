@@ -139,6 +139,32 @@ class ComplaintTest extends TestCase
         ]);
     }
 
+    public function test_duplicate_description_returns_422_validation_json(): void
+    {
+        $student = User::factory()->create();
+        $category = Category::factory()->create();
+        $token = $student->createToken('Postman')->plainTextToken;
+        $description = 'Lampu lorong lantai satu gedung C sudah padam selama dua hari dan perlu segera diperbaiki oleh petugas.';
+
+        Complaint::factory()->for($student)->create([
+            'category_id' => $category->id,
+            'title' => 'Lampu lorong gedung C padam',
+            'description' => $description,
+        ]);
+
+        $this->travelTo(now()->addMinutes(16));
+        $this->withToken($token)
+            ->postJson(route('api.v1.complaints.store'), [
+                'category_id' => $category->id,
+                'title' => 'Lampu lorong gedung C padam',
+                'description' => $description,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['description']);
+
+        $this->assertDatabaseCount('complaints', 1);
+    }
+
     public function test_same_idempotency_key_returns_the_existing_complaint_without_creating_duplicate(): void
     {
         $student = User::factory()->create();

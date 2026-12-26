@@ -114,8 +114,10 @@ class ComplaintSubmissionFeatureTest extends TestCase
             'category_id' => $category->id,
             'title' => 'Lampu koridor gedung B mati',
             'description' => 'Lampu koridor gedung B mati sudah empat hari dan belum ada petugas yang melakukan pemeriksaan serta perbaikan.',
-        ])->assertStatus(422)
-            ->assertSee('Pengaduan yang sama atau sangat mirip');
+        ])->assertRedirect()
+            ->assertSessionHasErrors([
+                'description' => 'Pengaduan yang sama atau sangat mirip sudah pernah dikirim dalam 7 hari terakhir. Periksa laporan sebelumnya atau tambahkan detail baru.',
+            ]);
 
         $this->assertDatabaseCount('complaints', 1);
     }

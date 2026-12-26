@@ -10,47 +10,58 @@ php artisan test --compact
 
 | Ukuran | Hasil |
 |---|---:|
-| Tes dijalankan | 131 |
-| Lulus | 131 |
+| Tes dijalankan | 142 |
+| Lulus | 142 |
 | Gagal | 0 |
-| Assertions | 676 |
-| Durasi | 62,181 ms |
+| Assertions | 715 |
+| Durasi | 67,021 ms |
 
 **Status keseluruhan: lulus.** Seluruh tes fitur, termasuk ekspor PDF dan tes
 keamanan, berhasil pada environment lokal ini.
+
+## Catatan UK-08 — CSRF
+
+Konfigurasi CSRF telah diperiksa dan diperbaiki agar seluruh route web
+divalidasi secara eksplisit. `bootstrap/app.php` memakai
+`validateCsrfTokens()` tanpa argumen pengecualian; tidak ada pengecualian untuk
+`login`, `/user/complaints`, `*`, atau route web lain.
+
+Pengujian HTTP langsung terhadap server Laravel lokal menghasilkan:
+
+| Request | Hasil |
+|---|---:|
+| `POST /login` tanpa `_token` | `419 Page Expired` |
+| `POST /user/complaints` tanpa `_token` | `419 Page Expired` |
 
 ## Hasil Per File
 
 | File tes | Jumlah | Hasil/cakupan |
 |---|---:|---|
-| `tests/Feature/AuthFlowTest.php` | 55 | Halaman autentikasi, registrasi, login, reset dan perubahan kata sandi, sesi, dashboard, pengaduan, hak akses, pencarian, pagination, dan API. |
+| `tests/Feature/AuthFlowTest.php` | 56 | Halaman autentikasi, registrasi, login, logout, invalidasi sesi dan `url.intended`, reset/perubahan kata sandi, dashboard, pengaduan, hak akses, pencarian, pagination, dan API. |
 | `tests/Feature/TestApiTest.php` | 6 | API kompatibilitas berbasis sesi: akses tamu, cakupan peran, field resource, pencarian, urutan, dan pagination. |
 | `tests/Feature/Api/V1/AuthenticationTest.php` | 9 | Registrasi, bearer login, token tidak valid/kedaluwarsa/logout, reset dan perubahan password, serta rate limit. |
-| `tests/Feature/Api/V1/ComplaintTest.php` | 7 | CRUD/policy, isolasi IDOR, mass assignment, kategori/status valid, pencarian, dan pagination. |
+| `tests/Feature/Api/V1/ComplaintTest.php` | 9 | CRUD/policy, isolasi IDOR, mass assignment, kategori/status valid, pencarian, pagination, duplikasi deskripsi, dan idempotency key. |
 | `tests/Feature/Api/V1/AdministrationTest.php` | 6 | Pembatasan admin, pengelolaan akun, kategori, dashboard, dan penghapusan token akun. |
 | `tests/Feature/Api/V1/ProfileTest.php` | 3 | Resource profil aman, upload dan pembacaan foto terautentikasi, serta validasi file. |
 | `tests/Feature/ComplaintReportFeatureTest.php` | 5 | Ekspor CSV/PDF, pembatasan peran, dan struktur template laporan PDF. |
 | `tests/Feature/ProfileFeatureTest.php` | 12 | Profil, unggah dan validasi foto, batas ukuran, serta perlindungan data akun. |
 | `tests/Feature/UsersAdminFeatureTest.php` | 15 | Pencarian, urutan daftar, dashboard/navigasi peran, dan pengelolaan akun admin. |
-| `tests/Feature/SecurityControlsFeatureTest.php` | 11 | Security headers, HSTS, aturan password, mass assignment, SQLi, sort input, XSS, debug, dan production seeding. |
+| `tests/Feature/SecurityControlsFeatureTest.php` | 12 | Security headers, HSTS, aturan password, Turnstile, mass assignment, SQLi, sort input, XSS, debug, dan production seeding. |
+| `tests/Feature/ComplaintSubmissionFeatureTest.php` | 7 | Kuota 24 jam, cooldown, tiket aktif, duplikasi, validasi deskripsi, unggahan, dan rate limit IP. |
 | `tests/Feature/ExampleTest.php` | 1 | Respons halaman aplikasi. |
 | `tests/Unit/ExampleTest.php` | 1 | Tes unit dasar. |
-| **Total** | **131** | **131 lulus, 0 gagal.** |
+| **Total** | **142** | **142 lulus, 0 gagal.** |
 
-Nama seluruh 131 metode dan statusnya tercantum di
+Nama seluruh 142 metode dan statusnya tercantum di
 [inventaris pengujian pada README utama](../README.md#inventaris-kasus-pengujian).
 
 ## UI
 
-Tes fitur memeriksa respons HTTP dan konten Blade, termasuk halaman login dan
-registrasi, menu dan dashboard sesuai peran, profil, halaman pengaduan, form,
-serta feedback validasi. Ini adalah tes integrasi sisi server, bukan tes visual
-browser.
-
-Checklist browser desktop dan mobile dalam [panduan frontend](./frontend.md)
-belum dijalankan pada verifikasi ini. Proyek tidak memiliki suite browser
-otomatis; gambar dashboard di repository adalah aset referensi, bukan bukti
-hasil tes terbaru.
+Tes fitur memeriksa respons HTTP dan konten Blade, termasuk halaman login,
+registrasi, sidebar, logout/session, dashboard, profil, pengaduan, form, dan
+feedback validasi. Laporan Minggu 09 menyertakan 42 bukti screenshot manual.
+Gambar dashboard lama tetap aset referensi; bukti pengujian tercatat pada
+dokumentasi pengujian yang tersedia.
 
 ## Backend dan API
 

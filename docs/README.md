@@ -8,6 +8,9 @@ Dokumen terkait: [Panduan frontend](./frontend.md),
 [checklist keamanan](./security-checklist.md), [hasil uji keamanan](./security-test.md),
 [catatan deployment](./deployment-notes.md), dan [panduan API v1](./api-v1.md).
 
+
+Aset gambar umum dokumentasi disimpan terpusat di [folder images](./images/).
+
 ## Daftar Isi
 
 - [Ringkasan Backend](#ringkasan-backend)

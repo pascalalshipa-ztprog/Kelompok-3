@@ -11,7 +11,7 @@ dan kolaborasi. Rincian teknis lebih lanjut tersedia di
 [panduan database](./database.md), [ERD](./ERD.md), dan
 [laporan pengujian](./hasil-pengujian.md).
 
-![Struktur laporan sesuai gambar acuan](./struktur-laporan-proyek.svg)
+![Struktur laporan sesuai gambar acuan](./images/struktur-laporan-proyek.svg)
 
 ## BAB I — Pendahuluan
 
@@ -101,15 +101,15 @@ perubahan dan seluruh commit yang tercatat di GitHub ada pada
 Diagram di bawah memperlihatkan alur utama; gambar dashboard adalah aset
 referensi yang sudah ada di repository, bukan hasil tes visual terbaru.
 
-![Alur pengaduan mahasiswa dan admin](./alur-pengaduan.svg)
+![Alur pengaduan mahasiswa dan admin](./images/alur-pengaduan.svg)
 
-![Dashboard mahasiswa](./dashboard-mahasiswa.png)
+![Dashboard mahasiswa](./images/dashboard-mahasiswa.png)
 
-![Dashboard admin](./dashboard-admin.png)
+![Dashboard admin](./images/dashboard-admin.png)
 
 ### 2.4 Arsitektur MVC dan Peta Route
 
-![Arsitektur aplikasi Laravel](./arsitektur-aplikasi.svg)
+![Arsitektur aplikasi Laravel](./images/arsitektur-aplikasi.svg)
 
 Halaman web didefinisikan di `routes/web.php`, sedangkan API v1 berada di
 `routes/api.php`; API legacy `GET /api/complaints` tetap didefinisikan di
@@ -119,7 +119,7 @@ halaman dirender dengan Blade; endpoint API memakai resource JSON.
 
 ### 2.5 ERD dan Data
 
-![Diagram ERD](./erd.svg)
+![Diagram ERD](./images/erd.svg)
 
 Entitas inti adalah `users`, `categories`, dan `complaints`. Satu user dan satu
 kategori dapat berelasi dengan banyak pengaduan. Saat akun dihapus, `user_id`
@@ -221,16 +221,16 @@ akses, dan cakupan data. Daftar route dan contoh error API dijelaskan dalam
 
 Laporan baseline pada 11 November 2026 mencatat **86 tes, 85 lulus, dan 1 gagal
 (440 assertions)**. Sesudah perubahan keamanan, suite berisi **106 tes (558
-assertions)**. Verifikasi terbaru pada 26 Desember 2026 mencatat **131 tes
-lulus, 0 gagal (676 assertions)**, termasuk 25 tes API v1. Detail eksekusi
+assertions)**. Verifikasi terbaru pada 27 Desember 2026 mencatat **142 tes
+lulus, 0 gagal (715 assertions)**, termasuk 25 tes API v1. Detail eksekusi
 terkini ada di [laporan pengujian](./hasil-pengujian.md).
 
 ### 4.2 Pengujian API
 
 Tes otomatis mencakup endpoint lama berbasis sesi serta API v1 dengan bearer
 token, otorisasi role, IDOR, validasi, pencabutan token, dan operasi resource.
-Verifikasi manual Postman/PowerShell belum dijalankan; langkah pengujian mandiri
-tercantum di [panduan API v1](./api-v1.md).
+Pengujian manual Postman dan terminal dicatat pada laporan pengujian proyek
+dan dokumentasi keamanan yang tersedia.
 
 ### 4.3 Validasi dan Penanganan Error
 
@@ -241,8 +241,9 @@ yang dilaporkan; migration token berhasil dijalankan pada MySQL lokal.
 
 ### 4.4 Smoke Test End-to-End
 
-**Status: belum ada hasil smoke test manual yang tercatat.** Alur yang perlu
-diverifikasi pada instalasi lokal:
+**Status: alur dasar dicatat pada laporan Minggu 09; smoke test produksi nyata
+masih perlu divalidasi pada environment target.** Alur yang diverifikasi pada
+instalasi lokal:
 
 1. Migrasi dan seed database lokal, lalu masuk sebagai mahasiswa.
 2. Buat laporan, cari/buka laporan, dan pastikan laporan tidak muncul ke user
@@ -260,6 +261,9 @@ diverifikasi pada instalasi lokal:
 | Login bisa memakai tujuan redirect dashboard milik role lain. | Redirect diarahkan sesuai role; dicatat pada commit [`a526c7d`](https://github.com/pascalalshipa-ztprog/Kelompok-3/commit/a526c7d) dan dites untuk mahasiswa/admin. | Ditangani |
 | Halaman 403 tidak memberi jalur kembali yang sesuai. | Tombol kembali ke dashboard ditambahkan pada [`a64cfef`](https://github.com/pascalalshipa-ztprog/Kelompok-3/commit/a64cfef) dan dipulihkan pada [`215a77e`](https://github.com/pascalalshipa-ztprog/Kelompok-3/commit/215a77e). | Ditangani |
 | Akses data pengaduan harus dibatasi sesuai role dan pemilik. | Endpoint/API serta route role diuji dengan cakupan mahasiswa/admin; commit API [`1d64e46`](https://github.com/pascalalshipa-ztprog/Kelompok-3/commit/1d64e46). | Ditangani dan diuji |
+| URL intended lama dapat dibawa lintas sesi logout/login. | Logout menginvalidasi seluruh session, menghapus `url.intended`, dan meregenerasi token CSRF; tes regresi tersedia. | Ditangani dan diuji |
+| Sidebar terbuka otomatis setelah login. | Sidebar desktop dan mobile ditutup secara default; tombol hamburger mengontrol pembukaan/penutupan. | Ditangani dan diuji |
+| UK-08 CSRF menghasilkan 200/redirect tanpa token. | `bootstrap/app.php` memanggil `validateCsrfTokens()` tanpa pengecualian; retest login dan pengaduan menghasilkan 419. | Ditangani dan diuji |
 
 Tidak ada GitHub Issue yang tercatat pada repository saat pemeriksaan. Tabel
 ini mencatat perbaikan yang dapat ditelusuri dari commit/tes, bukan klaim bahwa
@@ -272,7 +276,7 @@ semua bug historis sudah diketahui.
 | Tes unduh PDF pernah gagal karena facade DomPDF tidak tersedia di environment sebelumnya. | Ketersediaan package PDF dapat berbeda antarenvironment. | Suite lokal terbaru lulus; validasi package dan unduhan pada server tujuan sebelum rilis. | Lulus lokal; deployment perlu diverifikasi |
 | Email reset kata sandi belum diuji melalui layanan nyata. | Alur pengiriman email belum siap dinyatakan operasional. | Konfigurasi mail pada environment aman dan uji alur end-to-end. | Belum diverifikasi |
 | MySQL lokal belum menjalani suite integrasi penuh. | Migration berhasil, tetapi seluruh query aplikasi belum tervalidasi di MySQL produksi. | Uji alur aplikasi pada MySQL terisolasi dan siapkan backup. | Perlu validasi lanjutan |
-| Tes UI visual, Postman manual, dan smoke test belum tercatat. | Kualitas lintas browser/perangkat dan integrasi manual belum terkonfirmasi. | Jalankan checklist dan simpan hasil bertanggal. | Belum dilakukan |
+| Uji visual lintas browser dan smoke test produksi masih terbatas. | Kualitas lintas browser/perangkat dan integrasi environment target belum terkonfirmasi penuh. | Jalankan checklist visual dan smoke test pada server target. | Belum seluruhnya diverifikasi |
 | API v1 tersedia; PDF memuat semua laporan untuk dirender. | Uji manual klien HTTP dan volume PDF besar belum selesai. | Jalankan skenario Postman/PowerShell dan evaluasi ekspor pada data realistis. | Perlu validasi lanjutan |
 
 **Definition of Done untuk rilis MVP yang tervalidasi**
@@ -287,7 +291,7 @@ semua bug historis sudah diketahui.
 
 ### 5.1 Rencana dan Realisasi Milestone M1–M3
 
-![Roadmap milestone M1 sampai M3](./roadmap-m1-m3.svg)
+![Roadmap milestone M1 sampai M3](./images/roadmap-m1-m3.svg)
 
 Periode di bawah dirangkum dari rentang tanggal commit repository; bukan jadwal
 resmi yang memiliki bukti persetujuan terpisah.

@@ -9,7 +9,9 @@ Frontend dirender di server menggunakan Blade dan HTML semantik. Halaman aplikas
 menggunakan Bootstrap 5.3.8 dari aset lokal di `public/vendor/bootstrap/` tanpa
 stylesheet kustom, aturan CSS inline, atau proses bundling. Ikon antarmuka memakai SVG inline.
 Layout portal memuat JavaScript kecil untuk hamburger sidebar dan filter
-kategori pada halaman daftar pengaduan.
+kategori pada halaman daftar pengaduan. Sidebar ditutup secara default setelah
+login untuk role mahasiswa maupun admin dan hanya terbuka setelah tombol
+hamburger ditekan.
 
 | Lokasi | Fungsi |
 |---|---|
@@ -24,7 +26,7 @@ kategori pada halaman daftar pengaduan.
 | `resources/views/errors/` | Halaman error 403, 404, dan 500. |
 | `public/vendor/bootstrap/bootstrap.min.css` | Stylesheet Bootstrap lokal untuk halaman aplikasi. |
 | `public/vendor/bootstrap/bootstrap.bundle.min.js` | JavaScript Bootstrap untuk komponen interaktif, termasuk offcanvas menu. |
-| `docs/dashboard-mahasiswa.png`, `docs/dashboard-admin.png` | Gambar referensi dashboard yang disimpan di repositori. |
+| `docs/images/dashboard-mahasiswa.png`, `docs/images/dashboard-admin.png` | Gambar referensi dashboard yang disimpan di repositori. |
 
 ## Halaman dan Alur
 
