@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 
 class PasswordController extends Controller
@@ -55,7 +56,7 @@ class PasswordController extends Controller
         $validated = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', PasswordRule::min(8)->letters()->mixedCase()->numbers(), 'confirmed'],
         ]);
 
         $status = Password::reset($validated, function (User $user, string $password): void {
@@ -63,6 +64,7 @@ class PasswordController extends Controller
                 'password' => $password,
                 'remember_token' => Str::random(60),
             ])->save();
+            $user->tokens()->delete();
 
             event(new PasswordReset($user));
         });
@@ -83,12 +85,13 @@ class PasswordController extends Controller
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+            'password' => ['required', 'string', PasswordRule::min(8)->letters()->mixedCase()->numbers(), 'confirmed', 'different:current_password'],
         ]);
 
         $request->user()->update([
             'password' => $validated['password'],
         ]);
+        $request->user()->tokens()->delete();
 
         $profileRoute = $request->user()->isAdmin() ? 'admin.profile.edit' : 'profile.edit';
 

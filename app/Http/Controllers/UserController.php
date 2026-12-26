@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
@@ -67,7 +68,10 @@ class UserController extends Controller
             return back()->withErrors(['user' => 'Akun yang sedang digunakan tidak dapat dihapus.']);
         }
 
-        $user->delete();
+        DB::transaction(function () use ($user): void {
+            $user->tokens()->delete();
+            $user->delete();
+        });
 
         return redirect()->route('admin.users.index')->with('status', 'Pengguna berhasil dihapus.');
     }

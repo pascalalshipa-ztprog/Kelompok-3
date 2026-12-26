@@ -250,7 +250,8 @@ class ProfileFeatureTest extends TestCase
         $student = User::factory()->create();
         $previousPhotoPath = 'profile-photos/previous.png';
         Storage::disk('public')->put($previousPhotoPath, 'previous photo');
-        $student->update(['profile_photo_path' => $previousPhotoPath]);
+        $student->profile_photo_path = $previousPhotoPath;
+        $student->save();
 
         $this->actingAs($student)->put(route('profile.update'), [
             'name' => $student->name,

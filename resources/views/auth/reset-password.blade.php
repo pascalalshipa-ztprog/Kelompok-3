@@ -6,7 +6,7 @@
     <header class="mb-4">
         <p class="small fw-bold text-uppercase text-success mb-2">Pemulihan akun</p>
         <h1 class="h3 fw-bold">Buat kata sandi baru</h1>
-        <p class="text-secondary mb-0">Gunakan kata sandi baru minimal 8 karakter untuk akunmu.</p>
+        <p class="text-secondary mb-0">Gunakan minimal 8 karakter, huruf besar dan kecil, serta angka.</p>
     </header>
 
     @if ($errors->any())

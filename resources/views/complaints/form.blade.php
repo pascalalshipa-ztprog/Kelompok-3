@@ -17,10 +17,14 @@
 
     <div class="row justify-content-center">
         <div class="col-12 col-xl-9">
-            <form class="card border-0 shadow-sm" method="POST" action="{{ $isEditing ? route($complaintsRoutePrefix.'.update', $complaint) : route('complaints.store') }}">
+            <form class="card border-0 shadow-sm" method="POST" enctype="multipart/form-data" action="{{ $isEditing ? route($complaintsRoutePrefix.'.update', $complaint) : route('complaints.store') }}">
                 @csrf
                 @if ($isEditing)
                     @method('PUT')
+                @endif
+                @if (! $isEditing)
+                    <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
+                    <input type="hidden" name="turnstile_token" id="turnstile_token">
                 @endif
 
                 <div class="card-header bg-white p-4">
@@ -53,8 +57,11 @@
 
                     <div class="mb-3">
                         <label class="form-label" for="description">Detail pengaduan</label>
-                        <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="6" placeholder="Sertakan lokasi, waktu, dan informasi yang membantu tindak lanjut." maxlength="3000" required aria-invalid="{{ $errors->has('description') ? 'true' : 'false' }}" aria-describedby="description-hint{{ $errors->has('description') ? ' description-error' : '' }}">{{ old('description', $complaint->description ?? '') }}</textarea>
-                        <div id="description-hint" class="form-text">Hindari mencantumkan informasi pribadi yang tidak diperlukan.</div>
+                        <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description" rows="6" placeholder="Sertakan lokasi, waktu, dan informasi yang membantu tindak lanjut." minlength="50" maxlength="2000" required aria-invalid="{{ $errors->has('description') ? 'true' : 'false' }}" aria-describedby="description-hint description-count{{ $errors->has('description') ? ' description-error' : '' }}">{{ old('description', $complaint->description ?? '') }}</textarea>
+                        <div class="d-flex justify-content-between gap-2">
+                            <div id="description-hint" class="form-text">Minimal 50 dan maksimal 2.000 karakter. Hindari data pribadi yang tidak diperlukan.</div>
+                            <div id="description-count" class="form-text text-nowrap">0/2000</div>
+                        </div>
                         @error('description')
                             <div id="description-error" class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -67,6 +74,38 @@
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
+
+                    @if (! $isEditing)
+                        <div class="mb-3">
+                            <label class="form-label" for="attachments">Lampiran <span class="text-secondary">(maksimal 2 file)</span></label>
+                            <input class="form-control @error('attachments') is-invalid @enderror @error('attachments.*') is-invalid @enderror" id="attachments" name="attachments[]" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple>
+                            <div class="form-text">PDF, JPG, atau PNG. Maksimal 2 MB per file.</div>
+                            @error('attachments')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                            @error('attachments.*')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        @if ($turnstileSiteKey !== '')
+                            <div class="mb-3">
+                                <div class="cf-turnstile" data-sitekey="{{ $turnstileSiteKey }}" data-callback="setTurnstileToken"></div>
+                            </div>
+                        @endif
+
+                        <div class="alert alert-light border mb-3" role="status">
+                            <div class="d-flex flex-wrap justify-content-between gap-2">
+                                <span>Sisa kuota harian: <strong id="remaining-quota">{{ $submissionStatus['remaining_daily'] }}</strong>/3</span>
+                                <span>Tiket aktif: <strong>{{ $submissionStatus['active_tickets'] }}</strong>/5</span>
+                                @if ($submissionStatus['cooldown_seconds'] > 0)
+                                    <span>Pengaduan berikutnya tersedia dalam <strong id="complaint-countdown" data-seconds="{{ $submissionStatus['cooldown_seconds'] }}">{{ gmdate('i:s', $submissionStatus['cooldown_seconds']) }}</strong></span>
+                                @else
+                                    <span id="complaint-countdown">Anda dapat mengirim pengaduan.</span>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
 
                     @if ($isEditing && auth()->user()->isAdmin())
                         <div>
@@ -90,4 +129,39 @@
             </form>
         </div>
     </div>
+    @if (! $isEditing)
+        @if ($turnstileSiteKey !== '')
+            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+        @endif
+        <script>
+            window.setTurnstileToken = function (token) {
+                document.getElementById('turnstile_token').value = token;
+            };
+
+            const description = document.getElementById('description');
+            const descriptionCount = document.getElementById('description-count');
+            if (description && descriptionCount) {
+                const updateDescriptionCount = () => {
+                    descriptionCount.textContent = `${description.value.length}/2000`;
+                };
+                description.addEventListener('input', updateDescriptionCount);
+                updateDescriptionCount();
+            }
+
+            const countdown = document.getElementById('complaint-countdown');
+            if (countdown && countdown.dataset.seconds) {
+                let seconds = Number(countdown.dataset.seconds);
+                const timer = window.setInterval(() => {
+                    seconds = Math.max(0, seconds - 1);
+                    const minutes = Math.floor(seconds / 60);
+                    const remainder = seconds % 60;
+                    countdown.textContent = `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+                    if (seconds === 0) {
+                        window.clearInterval(timer);
+                        countdown.textContent = 'Anda dapat mengirim pengaduan.';
+                    }
+                }, 1000);
+            }
+        </script>
+    @endif
 @endsection

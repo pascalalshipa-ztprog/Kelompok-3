@@ -13,7 +13,7 @@ Route::redirect('/', '/login');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'authenticate'])->name('login.store');
+    Route::post('/login', [AuthController::class, 'authenticate'])->middleware('throttle:login')->name('login.store');
     Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google');
     Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -38,7 +38,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::get('/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-        Route::resource('complaints', ComplaintController::class);
+        Route::resource('complaints', ComplaintController::class)->except(['store']);
+        Route::post('/complaints', [ComplaintController::class, 'store'])
+            ->middleware(['turnstile', 'throttle:complaint-create-ip'])
+            ->name('complaints.store');
     });
 
     Route::prefix('admin')->name('admin.')->middleware('can:admin-area')->group(function () {
@@ -64,7 +67,9 @@ Route::middleware('auth')->group(function () {
         ->name('legacy.complaints.update-status');
     Route::get('/complaints', [ComplaintController::class, 'index'])->name('legacy.complaints.index');
     Route::get('/complaints/create', [ComplaintController::class, 'create'])->name('legacy.complaints.create');
-    Route::post('/complaints', [ComplaintController::class, 'store'])->name('legacy.complaints.store');
+    Route::post('/complaints', [ComplaintController::class, 'store'])
+        ->middleware(['turnstile', 'throttle:complaint-create-ip'])
+        ->name('legacy.complaints.store');
     Route::get('/complaints/{complaint}', [ComplaintController::class, 'show'])->name('legacy.complaints.show');
     Route::get('/complaints/{complaint}/edit', [ComplaintController::class, 'edit'])->name('legacy.complaints.edit');
     Route::put('/complaints/{complaint}', [ComplaintController::class, 'update'])->name('legacy.complaints.update');

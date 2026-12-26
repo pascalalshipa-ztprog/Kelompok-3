@@ -40,15 +40,15 @@ laporan.
 
 **Termasuk MVP:** registrasi/login, dashboard sesuai peran, CRUD pengaduan
 mahasiswa dengan pembatasan status, pengelolaan status admin, pencarian,
-pagination, profil/foto, manajemen akun mahasiswa, ekspor CSV/PDF, dan satu
-endpoint JSON baca-saja.
+pagination, profil/foto, manajemen akun mahasiswa, ekspor CSV/PDF, dan API
+kompatibilitas baca-saja. API v1 kemudian ditambahkan untuk mendukung operasi
+portal berbasis bearer token.
 
-**Batasan yang diketahui:** API hanya `GET /api/complaints`; tidak ada API token
-atau endpoint tulis. SQLite adalah konfigurasi default, sedangkan MySQL belum
-diverifikasi pada server. Pengiriman email reset kata sandi belum diuji melalui
-layanan nyata. Tes unduhan PDF terakhir gagal karena facade DomPDF tidak
-ditemukan di lingkungan pengujian. Pengujian visual browser/manual belum
-dilaporkan selesai.
+**Status verifikasi saat ini:** API v1 bearer token tersedia untuk auth,
+dashboard, kategori, pengaduan, profil, pengelolaan akun admin, dan ekspor;
+lihat [panduan API v1](./api-v1.md). Migration Sanctum berhasil dijalankan pada
+MySQL lokal, tetapi MySQL produksi belum diuji. Pengiriman email reset kata
+sandi nyata dan pengujian visual browser/manual belum diverifikasi.
 
 ### 1.5 Tim dan Pembagian Peran
 
@@ -111,7 +111,9 @@ referensi yang sudah ada di repository, bukan hasil tes visual terbaru.
 
 ![Arsitektur aplikasi Laravel](./arsitektur-aplikasi.svg)
 
-Halaman web dan endpoint JSON saat ini didefinisikan di `routes/web.php`.
+Halaman web didefinisikan di `routes/web.php`, sedangkan API v1 berada di
+`routes/api.php`; API legacy `GET /api/complaints` tetap didefinisikan di
+`routes/web.php` untuk kompatibilitas sesi.
 Request melewati middleware, controller, model Eloquent, dan database. Respons
 halaman dirender dengan Blade; endpoint API memakai resource JSON.
 
@@ -130,10 +132,12 @@ dipakai tidak dapat dihapus. Kamus kolom dan constraint tersedia di
 | Method | Endpoint | Autentikasi | Perilaku |
 |---|---|---|---|
 | `GET` | `/api/complaints` | Sesi login Laravel | Mahasiswa menerima laporan sendiri; admin menerima semua. Mendukung `search` dan `page`; respons menggunakan `data`, `links`, dan `meta`. |
+| API v1 | `/api/v1/...` | Sanctum bearer token | Endpoint auth, dashboard, kategori, pengaduan, profil, manajemen pengguna, dan ekspor. Detail kontrak serta uji manual ada di [panduan API](./api-v1.md). |
 
-Endpoint ini baca-saja, bukan API berbasis token. Tamu yang meminta JSON tanpa
-sesi login ditolak. Belum tersedia endpoint API untuk membuat, mengubah, atau
-menghapus laporan.
+Endpoint kompatibilitas lama tetap berbasis sesi. API v1 memakai token bearer
+yang berlaku 8 jam; mahasiswa hanya mengakses laporan sendiri, sedangkan operasi
+admin memeriksa gate/policy. Suite saat ini menguji autentikasi, validasi,
+IDOR, pembatasan role, token, dan operasi resource.
 
 ### 2.7 Matriks Validasi Utama
 
@@ -145,7 +149,7 @@ menghapus laporan.
 | Kategori | Harus kategori aktif |
 | Status | `Menunggu`, `Diproses`, `Selesai`, atau `Ditolak` |
 | Foto profil | JPG/PNG/WEBP, maksimal 500 KB |
-| Pagination API | Maksimal 10 laporan per halaman |
+| Pagination API | Kompatibilitas lama 10 item/halaman; API v1 menerima `per_page` 1–100 (default laporan 10, pengguna 15) |
 
 ## BAB III — Implementasi MVP
 
@@ -215,25 +219,25 @@ akses, dan cakupan data. Daftar route dan contoh error API dijelaskan dalam
 
 ### 4.1 Skenario Fungsional dan Hak Akses
 
-Laporan eksekusi suite pada 11 November 2026 mencatat **86 tes, 85 lulus, dan
-1 gagal (440 assertions)**. Tes mencakup autentikasi, role, CRUD, profil,
-manajemen pengguna, laporan, dan API. Tes API terarah terakhir yang dicatat:
-**6 lulus, 41 assertions**. Angka ini adalah hasil tercatat, bukan hasil
-eksekusi ulang saat menyusun dokumen. Detail kasus ada di
-[laporan pengujian](./hasil-pengujian.md).
+Laporan baseline pada 11 November 2026 mencatat **86 tes, 85 lulus, dan 1 gagal
+(440 assertions)**. Sesudah perubahan keamanan, suite berisi **106 tes (558
+assertions)**. Verifikasi terbaru pada 26 Desember 2026 mencatat **131 tes
+lulus, 0 gagal (676 assertions)**, termasuk 25 tes API v1. Detail eksekusi
+terkini ada di [laporan pengujian](./hasil-pengujian.md).
 
 ### 4.2 Pengujian API
 
-Tes otomatis menguji endpoint dengan sesi terautentikasi, batas data per role,
-pencarian, urutan, dan pagination. Panduan [backend](./README.md) berisi cara
-memanggil endpoint. Pengujian Postman/Collection Runner secara manual belum
-tercatat; jangan menganggapnya sudah dijalankan.
+Tes otomatis mencakup endpoint lama berbasis sesi serta API v1 dengan bearer
+token, otorisasi role, IDOR, validasi, pencabutan token, dan operasi resource.
+Verifikasi manual Postman/PowerShell belum dijalankan; langkah pengujian mandiri
+tercantum di [panduan API v1](./api-v1.md).
 
 ### 4.3 Validasi dan Penanganan Error
 
 Tes feature memeriksa validasi form dan pembatasan akses. Tes API memeriksa
 request tanpa autentikasi dan bentuk hasil. Integrasi email nyata, browser, dan
-server MySQL tidak termasuk bukti dari suite yang dilaporkan.
+integrasi aplikasi penuh terhadap MySQL produksi tidak termasuk bukti dari suite
+yang dilaporkan; migration token berhasil dijalankan pada MySQL lokal.
 
 ### 4.4 Smoke Test End-to-End
 
@@ -265,11 +269,11 @@ semua bug historis sudah diketahui.
 
 | Kendala | Dampak | Tindak lanjut | Status |
 |---|---|---|---|
-| Tes unduh PDF gagal: `Barryvdh\DomPDF\Facade\Pdf` tidak ditemukan pada eksekusi yang dilaporkan. | Ekspor PDF belum lulus verifikasi runtime walaupun template dan tes ada. | Pulihkan dependency dengan `composer install`, jalankan tes PDF terarah, lalu suite penuh. | Terbuka |
+| Tes unduh PDF pernah gagal karena facade DomPDF tidak tersedia di environment sebelumnya. | Ketersediaan package PDF dapat berbeda antarenvironment. | Suite lokal terbaru lulus; validasi package dan unduhan pada server tujuan sebelum rilis. | Lulus lokal; deployment perlu diverifikasi |
 | Email reset kata sandi belum diuji melalui layanan nyata. | Alur pengiriman email belum siap dinyatakan operasional. | Konfigurasi mail pada environment aman dan uji alur end-to-end. | Belum diverifikasi |
-| MySQL belum diuji pada laporan pengujian. | Kompatibilitas lintas database belum terbukti. | Uji migration dan tes dengan database MySQL terisolasi. | Belum diverifikasi |
+| MySQL lokal belum menjalani suite integrasi penuh. | Migration berhasil, tetapi seluruh query aplikasi belum tervalidasi di MySQL produksi. | Uji alur aplikasi pada MySQL terisolasi dan siapkan backup. | Perlu validasi lanjutan |
 | Tes UI visual, Postman manual, dan smoke test belum tercatat. | Kualitas lintas browser/perangkat dan integrasi manual belum terkonfirmasi. | Jalankan checklist dan simpan hasil bertanggal. | Belum dilakukan |
-| API hanya baca-saja dan PDF memuat data untuk dirender. | Operasi API tulis belum tersedia; volume besar dapat menambah kebutuhan memori PDF. | Tetapkan kontrak API bila diperlukan dan evaluasi ekspor pada data realistis. | Batasan MVP |
+| API v1 tersedia; PDF memuat semua laporan untuk dirender. | Uji manual klien HTTP dan volume PDF besar belum selesai. | Jalankan skenario Postman/PowerShell dan evaluasi ekspor pada data realistis. | Perlu validasi lanjutan |
 
 **Definition of Done untuk rilis MVP yang tervalidasi**
 
@@ -292,7 +296,7 @@ resmi yang memiliki bukti persetujuan terpisah.
 |---|---|---|---|
 | **M1 — Fondasi dan kebutuhan MVP** | 8–30 Oktober 2026 | Membuat repository, menentukan domain pengaduan, menata struktur awal dan database. | Project awal, file database, dan dokumentasi dasar tercatat. **Selesai untuk fondasi.** |
 | **M2 — Implementasi MVP** | 29 Oktober–4 November 2026 | Membangun autentikasi, role, model/relasi, pengaduan, dashboard, serta alur admin. | Fitur inti dan pemisahan dashboard/route berkembang dalam commit backend. **Selesai untuk cakupan MVP yang tercatat.** |
-| **M3 — Integrasi, pengujian, dan dokumentasi** | 4–12 November 2026 | Menyempurnakan UI, akses/API, uji regresi, dan dokumentasi akhir. | UI responsif, API baca-saja, perbaikan role, dan dokumentasi tercatat. PDF gagal dalam tes terakhir; email/MySQL/UI manual belum diverifikasi. **Selesai sebagian.** |
+| **M3 — Integrasi, pengujian, dan dokumentasi** | 4–12 November 2026 | Menyempurnakan UI, akses/API, uji regresi, dan dokumentasi akhir. | UI responsif, API baca-saja, perbaikan role, dan dokumentasi tercatat. PDF gagal pada pengujian yang tercatat saat itu; suite lokal terbaru lulus. Email/MySQL/UI manual belum diverifikasi. **Selesai sebagian.** |
 
 ### 5.2 Kontribusi Anggota dan Bukti Git
 

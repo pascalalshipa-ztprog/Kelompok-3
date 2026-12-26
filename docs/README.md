@@ -4,7 +4,9 @@ Dokumen ini menjelaskan struktur dan alur backend aplikasi Sistem Pengaduan Maha
 
 Dokumen terkait: [Panduan frontend](./frontend.md),
 [panduan database](./database.md), [ERD dan kamus data](./ERD.md), dan
-[laporan pengujian](./hasil-pengujian.md).
+[laporan pengujian](./hasil-pengujian.md), [peta risiko keamanan](./risk-map.md),
+[checklist keamanan](./security-checklist.md), [hasil uji keamanan](./security-test.md),
+[catatan deployment](./deployment-notes.md), dan [panduan API v1](./api-v1.md).
 
 ## Daftar Isi
 
@@ -36,7 +38,8 @@ Backend utama berada di `app/`, `routes/`, `database/`, `config/`, dan `bootstra
 | `app/Models/` | Model Eloquent dan relasi database: `User`, `Complaint`, dan `Category`. |
 | `app/Policies/` | Aturan otorisasi resource, termasuk akses ke pengaduan. |
 | `app/Providers/` | Registrasi layanan dan konfigurasi aplikasi. |
-| `routes/web.php` | Route halaman web dan endpoint JSON yang saat ini didaftarkan aplikasi. |
+| `routes/web.php` | Route halaman web serta endpoint JSON lama berbasis sesi. |
+| `routes/api.php` | Endpoint bearer-token API v1; Laravel menambahkan prefix `/api`. |
 | `routes/console.php` | Perintah Artisan berbasis closure. |
 | `database/migrations/` | Riwayat dan definisi perubahan skema tabel. |
 | `database/seeders/` | Data awal dan data demo. |
@@ -50,7 +53,7 @@ Backend utama berada di `app/`, `routes/`, `database/`, `config/`, dan `bootstra
 Alur request umumnya:
 
 1. Browser atau client mengirim request ke aplikasi.
-2. Laravel mencocokkan method dan URL dengan route di `routes/web.php`.
+2. Laravel mencocokkan method dan URL dengan route di `routes/web.php` atau `routes/api.php`.
 3. Middleware route memeriksa kondisi seperti status login.
 4. Controller memvalidasi input, menjalankan aturan akses, dan memanggil model.
 5. Model Eloquent membaca atau mengubah database.
@@ -62,16 +65,16 @@ Contoh membuat pengaduan:
 
 ## Route dan Endpoint
 
-Route web aplikasi didefinisikan di `routes/web.php`. Route autentikasi tertentu memakai middleware `guest`, sedangkan dashboard, profil, pengaduan, pengguna, API pengaduan, dan logout berada di dalam grup middleware `auth`.
+Route web aplikasi didefinisikan di `routes/web.php`; route API v1 berada di `routes/api.php` dan mendapat prefix `/api` dari Laravel. Route autentikasi web tertentu memakai middleware `guest`, sedangkan halaman portal berada di dalam grup middleware `auth`.
 
 | Method dan URL | Route name | Fungsi |
 |---|---|---|
 | `GET /login` | `login` | Form login. |
-| `POST /login` | `login.store` | Autentikasi dengan NIM atau email dan kata sandi. |
+| `POST /login` | `login.store` | Autentikasi NIM/email; rate limiter membatasi 5 percobaan per menit per identitas dan IP, lalu menampilkan pesan Bahasa Indonesia dengan HTTP 429. |
 | `GET /register` | `register` | Form pendaftaran mahasiswa. |
 | `POST /register` | `register.store` | Membuat akun mahasiswa. |
 | `GET /forgot-password` | `password.request` | Form permintaan tautan reset kata sandi. |
-| `POST /forgot-password` | `password.email` | Memproses permintaan tautan reset; dibatasi 5 request per menit. Pengiriman email nyata belum dikonfigurasi/diverifikasi. |
+| `POST /forgot-password` | `password.email` | Memproses permintaan tautan reset; dibatasi 5 request per menit. Mailer Resend dipilih di `.env` lokal; API key dan sender domain terverifikasi masih diperlukan sebelum pengiriman nyata. |
 | `GET /reset-password/{token}` | `password.reset` | Menampilkan form reset untuk token. |
 | `POST /reset-password` | `password.update` | Memvalidasi token dan kata sandi baru; dibatasi 5 request per menit. Alur ini belum dinyatakan siap digunakan sampai email nyata diuji end-to-end. |
 | `GET /user`, `GET /admin` | `dashboard`, `admin.dashboard` | Ringkasan sesuai peran. |
@@ -86,10 +89,11 @@ Route web aplikasi didefinisikan di `routes/web.php`. Route autentikasi tertentu
 | `GET /admin/complaints/export` | `admin.complaints.export` | Mengunduh rekap pengaduan CSV khusus admin. |
 | `GET /admin/complaints/export/pdf` | `admin.complaints.export-pdf` | Mengunduh laporan PDF dengan penjelasan, grafik, diagram, dan tabel. |
 | `/admin/users` dan `/admin/users/{user}...` | `admin.users.*` | Daftar dan pengelolaan akun mahasiswa; akun admin dikecualikan. |
-| `GET /api/complaints` | `api.complaints.index` | Satu endpoint JSON pengaduan: mahasiswa melihat laporan sendiri, admin melihat seluruh laporan. |
+| `GET /api/complaints` | `api.complaints.index` | Endpoint kompatibilitas berbasis sesi; mahasiswa melihat laporan sendiri, admin melihat seluruh laporan. |
+| `/api/v1/...` | `api.v1.*` | API bearer token untuk auth, dashboard, kategori, pengaduan, profil, pengguna admin, dan ekspor; daftar lengkap ada di [panduan API v1](./api-v1.md). |
 | `POST /logout` | `logout` | Mengakhiri sesi login. |
 
-Route API saat ini berada di `routes/web.php`, bukan file route API terpisah. Endpoint tunggal `GET /api/complaints` berada di grup `auth`, sehingga memerlukan sesi login Laravel dan tidak menyediakan akses anonim. Dengan akun demo mahasiswa (`25170023`), endpoint hanya mengembalikan pengaduan milik akun tersebut. Dengan akun demo admin (`admin@kampus.ac.id`), endpoint mengembalikan pengaduan dari semua pengguna. Format JSON ditangani `ComplaintResource` dan pagination Laravel. Parameter `search` mendukung pencarian judul, deskripsi, kategori, dan nama pelapor, sedangkan `page` digunakan untuk navigasi halaman.
+API memiliki dua jalur untuk menjaga kompatibilitas. `GET /api/complaints` di `routes/web.php` tetap menggunakan sesi login Laravel. Endpoint baru berada di `routes/api.php` dengan prefix `/api/v1`, menggunakan Sanctum bearer token, umur token 8 jam, serta pembatasan role/policy yang sama dengan portal. Endpoint v1 mencakup autentikasi, dashboard, kategori, CRUD pengaduan, profil, manajemen akun admin, dan unduhan laporan. Mahasiswa hanya melihat/mengubah laporan miliknya sesuai policy; admin memperoleh akses administrasi. Lihat [panduan API v1](./api-v1.md) untuk kontrak dan prosedur pengujian manual.
 
 Beberapa endpoint lama tetap tersedia sebagai alias kompatibilitas di `/complaints` dan `/users`; operasi tetap menjalankan pemeriksaan hak akses controller/policy.
 
@@ -97,7 +101,7 @@ Beberapa endpoint lama tetap tersedia sebagai alias kompatibilitas di `/complain
 
 | Controller | Tanggung jawab |
 |---|---|
-| `AuthController` | Registrasi, autentikasi NIM/email, pembatasan percobaan login, regenerasi sesi, dan logout. |
+| `AuthController` | Registrasi, autentikasi NIM/email, regenerasi sesi, dan logout; route login memakai named rate limiter. |
 | `PasswordController` | Permintaan/reset kata sandi melalui broker Laravel serta ganti kata sandi akun yang sudah login. |
 | `DashboardController` | Menghitung ringkasan status dan mengambil lima pengaduan terbaru. Data mahasiswa dibatasi ke laporan miliknya. |
 | `ComplaintController` | CRUD pengaduan, pencarian, pagination, validasi input, dan pemeriksaan otorisasi. |
@@ -105,12 +109,13 @@ Beberapa endpoint lama tetap tersedia sebagai alias kompatibilitas di `/complain
 | `ProfileController` | Menampilkan profil, hanya memperbarui foto maksimal 500 KB, dan mengirim foto untuk pengguna yang login. |
 | `UserController` | Pencarian, pembaruan, dan penghapusan akun mahasiswa; daftar diurutkan berdasarkan NIM dan akun admin dikecualikan. |
 | `Api/ComplaintController` | Menghasilkan daftar pengaduan JSON dengan pencarian, pagination, dan pembatasan data berdasarkan peran. |
+| `Api/V1/*Controller` | Endpoint API v1 untuk bearer auth, dashboard, kategori, pengaduan, profil, dan operasi admin. |
 
 Controller umumnya menampilkan view dari `resources/views/` atau mengembalikan respons HTTP secara langsung. Respons API menggunakan class di `app/Http/Resources/`.
 
 ## Model dan Relasi
 
-- `User` merepresentasikan akun. Relasi `complaints()` adalah `hasMany`. Kata sandi otomatis di-hash melalui cast `hashed`; password dan remember token disembunyikan dari serialisasi model. Metode `isAdmin()` memeriksa peran admin.
+- `User` merepresentasikan akun. Relasi `complaints()` adalah `hasMany`; Sanctum mengelola token personal pada `personal_access_tokens`. Kata sandi otomatis di-hash melalui cast `hashed`; password dan remember token disembunyikan dari serialisasi model. Metode `isAdmin()` memeriksa peran admin.
 - `Complaint` merepresentasikan laporan. Relasi `user()` dan `category()` adalah `belongsTo`.
 - `Category` merepresentasikan kategori aktif/nonaktif. Relasi `complaints()` adalah `hasMany`.
 
@@ -129,11 +134,12 @@ Migration dalam `database/migrations/` membangun tabel bawaan Laravel serta tabe
 - `users`: data akun, termasuk NIM, email, password, peran, dan foto profil.
 - `categories`: kategori pengaduan dengan nama/slug unik dan flag `is_active`.
 - `complaints`: laporan, relasi user/kategori, deskripsi, lokasi, dan status.
-- Tabel pendukung Laravel: `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, dan `failed_jobs`.
+- Tabel pendukung Laravel: `password_reset_tokens`, `personal_access_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, dan `failed_jobs`.
 
 Foreign key pengaduan menggunakan `nullOnDelete()` untuk user agar pengaduan tetap tersimpan saat akun dihapus, serta `restrictOnDelete()` untuk kategori yang masih dipakai.
 
 Seeder utama `DatabaseSeeder` membuat kategori contoh, akun demo, dan beberapa pengaduan contoh. Kredensial demo hanya untuk pengembangan lokal; jangan gunakan di lingkungan produksi.
+Di environment produksi, seeder hanya menyiapkan kategori dan tidak membuat akun atau pengaduan demo.
 
 Perintah migrasi dan seeding:
 
@@ -147,7 +153,9 @@ Perintah di atas mengubah database yang dikonfigurasi untuk aplikasi. Pastikan k
 ## Autentikasi dan Hak Akses
 
 - Route yang memerlukan login berada di grup middleware `auth`. Route login/registrasi berada di grup `guest`.
-- Login menerima identitas NIM atau email. Percobaan gagal dibatasi per identitas dan alamat IP.
+- API v1 memakai `Authorization: Bearer ...` melalui `auth:sanctum`; token di-hash oleh Sanctum dan berlaku 8 jam. Logout mencabut token saat ini, sementara reset/perubahan kata sandi mencabut seluruh token akun.
+- Login menerima identitas NIM atau email. Maksimal lima percobaan per menit dibatasi per identitas dan alamat IP; percobaan berikutnya menerima HTTP 429.
+- Kata sandi baru saat registrasi, reset, atau perubahan harus minimal 8 karakter dan memuat huruf besar, huruf kecil, serta angka.
 - Setelah login, sesi diregenerasi; saat logout, sesi dibatalkan dan token CSRF diregenerasi.
 - `ComplaintPolicy` mengatur akses pengaduan: mahasiswa hanya dapat melihat milik sendiri dan hanya dapat mengubah/menghapus pengaduan sendiri yang masih berstatus `Menunggu`; admin dapat melihat dan menghapus laporan serta mengubah statusnya, tetapi tidak dapat mengedit isi laporan.
 - Pembuatan pengaduan hanya diizinkan untuk mahasiswa. Perubahan status, ekspor laporan, dan pengelolaan akun dibatasi sebagai operasi admin oleh pemeriksaan pada controller.
@@ -183,8 +191,9 @@ Jalankan semua tes:
 php artisan test
 ```
 
-Tes fitur tersedia di `tests/Feature/`, termasuk tes API pada
-`tests/Feature/TestApiTest.php`; tes unit berada di `tests/Unit/`. Jalankan tes
+Tes fitur tersedia di `tests/Feature/`, termasuk tes API lama pada
+`tests/Feature/TestApiTest.php` dan tes API v1 pada `tests/Feature/Api/V1/`;
+tes unit berada di `tests/Unit/`. Jalankan tes
 yang paling dekat dengan perubahan backend yang dikerjakan. Hasil verifikasi
 terakhir, inventaris kasus, dan batasan yang diketahui dicatat di
 [hasil-pengujian.md](./hasil-pengujian.md) serta
@@ -198,5 +207,5 @@ terakhir, inventaris kasus, dan batasan yang diketahui dicatat di
 | `No application encryption key has been specified` | Atur `APP_KEY` untuk environment yang digunakan; pada lokal baru jalankan `php artisan key:generate`. |
 | Koneksi database gagal | Periksa `DB_CONNECTION` dan parameter database di `.env`, lalu pastikan layanan database berjalan. |
 | Tabel belum tersedia | Periksa `php artisan migrate:status`; jalankan migration terhadap database yang benar. |
-| API mengembalikan `401` | Login terlebih dahulu dan pastikan request membawa sesi autentikasi yang sama. |
+| API v1 mengembalikan `401` | Login melalui `/api/v1/auth/login` dan kirim `Authorization: Bearer <token>` yang belum kedaluwarsa. API kompatibilitas `/api/complaints` tetap memerlukan sesi. |
 | API mengembalikan `403` | Periksa peran user, kepemilikan pengaduan, dan aturan `ComplaintPolicy`/controller. |

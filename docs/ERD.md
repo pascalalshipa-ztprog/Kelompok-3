@@ -41,7 +41,23 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+
+    PERSONAL_ACCESS_TOKENS {
+        bigint id PK
+        string tokenable_type
+        bigint tokenable_id
+        text name
+        string token UK
+        text abilities
+        timestamp last_used_at
+        timestamp expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
+
+`personal_access_tokens.tokenable_type` dan `tokenable_id` adalah relasi
+polimorfik Sanctum; kolom `token` menyimpan hash, bukan bearer token plaintext.
 
 ## Kamus Data
 
@@ -57,6 +73,11 @@ erDiagram
 | `users` | `password` | Password yang di-hash | Wajib |
 | `users` | `remember_token` | Token untuk fitur ingat akun | Nullable |
 | `users` | `created_at`, `updated_at` | Waktu pembuatan/perubahan akun | Timestamp Laravel |
+| `personal_access_tokens` | `id` | Primary key token personal | PK, auto increment |
+| `personal_access_tokens` | `tokenable_type`, `tokenable_id` | Akun pemilik token | Relasi morf Sanctum |
+| `personal_access_tokens` | `name`, `token`, `abilities` | Nama, hash token, dan abilities | Hash SHA-256 unik; token plaintext tidak disimpan |
+| `personal_access_tokens` | `last_used_at`, `expires_at` | Penggunaan terakhir dan masa berlaku | Timestamp nullable; expiry berindeks |
+| `personal_access_tokens` | `created_at`, `updated_at` | Waktu pembuatan/perubahan token | Timestamp Laravel |
 | `categories` | `id` | Primary key kategori | PK, auto increment |
 | `categories` | `name` | Nama kategori pengaduan | Unique, maks. 80 karakter |
 | `categories` | `slug` | Identitas kategori untuk URL/query | Unique |
@@ -107,14 +128,13 @@ Seeder demo: mahasiswa `25170023` / `password`, admin `admin@kampus.ac.id` / `pa
 
 ## Endpoint JSON
 
-Setelah login, client dapat membaca pengaduan pada `GET /api/complaints`.
-Endpoint menerima `search` untuk mencari judul, deskripsi, kategori, atau nama
-pelapor, serta `page` untuk pagination 10 data per halaman. Respons menggunakan
-envelope Laravel API Resource (`data`, `links`, `meta`). Akun mahasiswa hanya
-menerima pengaduan miliknya; admin menerima semua laporan. Tamu mendapat HTTP
-`401`.
+API v1 tersedia di `/api/v1` dengan Sanctum bearer token untuk autentikasi,
+dashboard, kategori, pengaduan, profil, administrasi pengguna, dan ekspor.
+Endpoint kompatibilitas lama `GET /api/complaints` tetap memakai sesi. Lihat
+[panduan API v1](./api-v1.md) untuk seluruh route, payload, dan pengujian
+mandiri.
 
 Panduan setup dan rincian tabel pendukung ada di
 [database.md](./database.md). Tes API khusus berada di
-`tests/Feature/TestApiTest.php`; cakupan lain ada di `tests/Feature/`.
+`tests/Feature/TestApiTest.php` dan `tests/Feature/Api/V1/`; cakupan lain ada di `tests/Feature/`.
 Lihat [laporan pengujian](./hasil-pengujian.md) untuk hasil terakhir.
