@@ -8,6 +8,7 @@ use App\Models\Complaint;
 use App\Models\User;
 use App\Services\ComplaintSubmissionGuard;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,40 +67,51 @@ class ComplaintController extends Controller
         $idempotencyKey = $idempotencyKey !== '' ? $idempotencyKey : null;
         $user = $request->user();
 
-        $complaint = DB::transaction(function () use ($request, $validated, $idempotencyKey, $guard, $user): Complaint {
-            User::query()->whereKey($user->id)->lockForUpdate()->first();
-            $existing = $guard->ensureCanSubmit(
-                $user,
-                (string) $validated['title'],
-                (string) $validated['description'],
-                $idempotencyKey,
-            );
-            if ($existing) {
-                return $existing;
-            }
+        try {
+            $complaint = DB::transaction(function () use ($request, $validated, $idempotencyKey, $guard, $user): Complaint {
+                User::query()->whereKey($user->id)->lockForUpdate()->first();
+                $existing = $guard->ensureCanSubmit(
+                    $user,
+                    (string) $validated['title'],
+                    (string) $validated['description'],
+                    $idempotencyKey,
+                );
+                if ($existing) {
+                    return $existing;
+                }
 
-            $complaint = $user->complaints()->create($validated);
-            $complaint->content_hash = $guard->contentHash(
-                (string) $validated['title'],
-                (string) $validated['description'],
-            );
-            $complaint->idempotency_key = $idempotencyKey;
-            $complaint->save();
+                $complaint = $user->complaints()->create($validated);
+                $complaint->content_hash = $guard->contentHash(
+                    (string) $validated['title'],
+                    (string) $validated['description'],
+                );
+                $complaint->idempotency_key = $idempotencyKey;
+                $complaint->save();
 
-            foreach ((array) $request->file('attachments', []) as $file) {
-                $storedName = (string) Str::uuid().'.'.$file->getClientOriginalExtension();
-                $path = $file->storeAs('complaint-attachments', $storedName, 'local');
-                $complaint->attachments()->create([
-                    'disk' => 'local',
-                    'path' => $path,
-                    'original_name' => $file->getClientOriginalName(),
-                    'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
-                    'size' => $file->getSize() ?: 0,
-                ]);
-            }
+                foreach ((array) $request->file('attachments', []) as $file) {
+                    $storedName = (string) Str::uuid().'.'.$file->getClientOriginalExtension();
+                    $path = $file->storeAs('complaint-attachments', $storedName, 'local');
+                    $complaint->attachments()->create([
+                        'disk' => 'local',
+                        'path' => $path,
+                        'original_name' => $file->getClientOriginalName(),
+                        'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+                        'size' => $file->getSize() ?: 0,
+                    ]);
+                }
 
-            return $complaint;
-        });
+                return $complaint;
+            }, 3);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'description' => 'Pengaduan belum dapat disimpan karena sistem sedang sibuk. Silakan coba kembali.',
+                ])
+                ->setStatusCode(500);
+        }
 
         return redirect()->route('complaints.show', $complaint)->with('status', 'Pengaduan berhasil dikirim.');
     }

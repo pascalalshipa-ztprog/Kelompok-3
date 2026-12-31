@@ -54,10 +54,10 @@ Masuk MySQL:
 Pilih database:
 
 ```sql
-USE pg_test;
+USE pg;
 ```
 
-Ganti `pg_test` jika database test Anda berbeda.
+Ganti `pg` jika database test Anda berbeda.
 
 Cek isolation:
 

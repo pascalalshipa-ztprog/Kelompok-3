@@ -27,4 +27,9 @@ class Complaint extends Model
     {
         return $this->hasMany(ComplaintAttachment::class);
     }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(ComplaintAuditLog::class);
+    }
 }

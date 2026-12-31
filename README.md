@@ -27,7 +27,7 @@ admin mengelola tindak lanjut pengaduan dan akun mahasiswa.
 
 - PHP 8.3 atau lebih baru
 - Laravel 13
-- Database SQLite secara default; MySQL juga didukung
+- MySQL wajib untuk pengujian database lanjut dan suite PHPUnit
 - Blade dan CSS statis (`public/css`)
 - Composer
 
@@ -40,7 +40,7 @@ Setelan lokal tidak disertakan di repository. Lihat bagian
 
 ## Menjalankan Secara Lokal
 
-Persyaratan: PHP dengan ekstensi `pdo_sqlite` dan Composer.
+Persyaratan: PHP dengan ekstensi `pdo_mysql`, MySQL/MariaDB XAMPP aktif, dan Composer.
 
 Dari folder proyek, jalankan:
 
@@ -51,11 +51,11 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-Buka `http://127.0.0.1:8000` di browser. Saat `.env` belum ada, skrip Composer
-membuat konfigurasi lokal dengan SQLite dan membuat file database
-`database/database.sqlite`. File konfigurasi dan database lokal tidak perlu
-diunduh atau disalin dari repository. Jika `.env` sudah tersedia, Composer tidak
-menimpanya; perintah migrasi akan menggunakan koneksi database yang ditentukan
+Buka `http://127.0.0.1:8000` di browser. Buat database MySQL sesuai
+`DB_DATABASE` pada `.env`, lalu jalankan migration pada database tersebut.
+File konfigurasi dan database lokal tidak perlu diunduh atau disalin dari
+repository. Jika `.env` sudah tersedia, Composer tidak menimpanya; perintah
+migrasi akan menggunakan koneksi database yang ditentukan
 di sana.
 
 ### Menggunakan MySQL (opsional)
@@ -151,8 +151,8 @@ php artisan test --compact
 |---|---|---|
 | UI | Tes fitur HTTP merender halaman Blade dan memeriksa autentikasi, navigasi berbasis peran, dashboard, profil, pengaduan, manajemen pengguna, serta validasi. | Tes server-side lulus; pengujian visual/responsif di browser belum dilakukan. Ikuti checklist di [panduan frontend](docs/frontend.md). |
 | Backend/API | Tes memeriksa Sanctum bearer auth, kedaluwarsa/pencabutan token, IDOR, role admin, validasi, CRUD, profil, dashboard, dan API kompatibilitas. | `route:list` berhasil; 25 tes API v1 lulus. |
-| Database | Migration dijalankan pada MySQL lokal; tes fitur memakai SQLite in-memory. | 10 dari 10 migration berstatus `Ran`; server produksi tidak diuji. |
-| Suite | 142 tes, 715 assertions. | 142 lulus, 0 gagal. |
+| Database | Migration dijalankan pada MySQL lokal; tes fitur memakai database MySQL terpisah `pg_test`. | 13 migration berstatus `Ran`; server produksi tidak diuji. |
+| Suite | 145 tes, 722 assertions. | 145 lulus, 0 dilewati, 0 gagal. |
 
 Tes unduhan PDF lulus pada eksekusi suite terakhir. Hasil ini hanya menunjukkan
 tes aplikasi lokal, bukan verifikasi pengiriman email nyata, browser visual,
@@ -184,14 +184,15 @@ php artisan migrate:status
 
 Daftar setiap kasus, statusnya pada eksekusi suite penuh, dan cakupan dirinci di
 bagian [Inventaris kasus pengujian](#inventaris-kasus-pengujian) serta
-[laporan pengujian](docs/hasil-pengujian.md). Suite penuh terakhir: **142 tes; 142 lulus; 0 gagal; 715 assertions**. Tes API
+[laporan pengujian](docs/hasil-pengujian.md). Suite penuh terakhir: **145 tes; 145 lulus; 0 dilewati; 0 gagal; 722 assertions**. Tes API
 v1: **25 lulus**. Hasil security test dan audit dependensi dicatat di
 [checklist keamanan](docs/security-checklist.md) dan
 [hasil uji keamanan](docs/security-test.md).
 
-Tes PHPUnit menggunakan database SQLite in-memory sesuai `phpunit.xml`. Migration
-Sanctum juga berhasil dijalankan pada database MySQL lokal yang dikonfirmasi;
-database MySQL produksi tidak diuji. Untuk menjalankan ulang:
+Tes PHPUnit menggunakan database MySQL terpisah `pg_test` sesuai `phpunit.xml`.
+Bootstrap PHPUnit membuat database ini secara otomatis bila belum tersedia;
+migration dijalankan melalui `RefreshDatabase`. Database MySQL aplikasi/produksi
+tidak digunakan atau diubah oleh suite. Untuk menjalankan ulang:
 
 ```powershell
 php artisan test
@@ -200,8 +201,8 @@ php artisan migrate:status
 
 ### Inventaris Kasus Pengujian
 
-Berikut seluruh 142 metode tes yang ditemukan di suite dan statusnya pada
-eksekusi penuh terakhir. Semua lulus.
+Berikut seluruh 145 metode tes yang ditemukan di suite dan statusnya pada
+eksekusi penuh terakhir. Semua tes lulus pada MySQL.
 
 <details>
 <summary>AuthFlowTest.php — 56 kasus</summary>
@@ -305,6 +306,15 @@ eksekusi penuh terakhir. Semua lulus.
 - `test_admin_can_search_complaints_by_reporter_name`
 - `test_complaint_api_orders_records_by_ascending_id`
 - `test_complaint_api_returns_ten_items_per_page`
+
+</details>
+
+<details>
+<summary>DatabaseLanjutFeatureTest.php — 3 kasus (semua lulus pada MySQL)</summary>
+
+- `test_database_lanjut_audit_table_and_composite_index_exist`
+- `test_audit_table_foreign_keys_reject_orphan_complaint`
+- `test_mysql_triggers_create_insert_and_status_update_audit_logs`
 
 </details>
 
